@@ -22,7 +22,7 @@ export const TopBar: React.FC = () => {
     labelEn: string;
   }[] = [
     { id: 'mobile', icon: Smartphone, labelTa: 'மொபைல் ஆப்', labelEn: 'Mobile App' },
-    { id: 'website', icon: Monitor, labelTa: 'வெப்சைட்', labelEn: 'Website' },
+    { id: 'feed', icon: Monitor, labelTa: 'வெப்சைட்', labelEn: 'Website' },
     { id: 'admin', icon: ShieldCheck, labelTa: 'சூப்பர் அட்மின்', labelEn: 'Super Admin' },
   ];
 
