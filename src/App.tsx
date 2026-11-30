@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import newsLogo from './assets/images/logo.png';
 import { Monitor, Smartphone, Columns2 } from 'lucide-react';
 import { NewsAppProvider, useNewsApp } from './context/NewsAppContext';
 import { TopBar } from './components/TopBar';
@@ -76,10 +77,17 @@ const CompactMobileCustomerApp: React.FC = () => {
           : 'Customer Mobile App · Mobile Frame'
       }
     >
-      <div className="h-[52px] px-4 bg-[#FBF9F5] border-b border-stone-200 flex items-center justify-between shrink-0">
-        <span className="font-serif font-bold text-base text-stone-900 truncate">
-          {lang === 'ta' ? 'நம்ம ஊரு ஆப்' : 'Namma Ooru'}
-        </span>
+      <div className="h-[60px] px-3 bg-[#FBF9F5] border-b border-stone-200 flex items-center justify-between shrink-0">
+        <div className="flex items-center gap-2 min-w-0">
+          <img
+            src={newsLogo}
+            alt="Namma Ooru News"
+            className="w-10 h-10 rounded-lg object-contain shrink-0"
+          />
+          <span className="font-serif font-bold text-base text-stone-900 truncate">
+            {lang === 'ta' ? 'நம்ம ஊரு ஆப்' : 'Namma Ooru'}
+          </span>
+        </div>
         <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
