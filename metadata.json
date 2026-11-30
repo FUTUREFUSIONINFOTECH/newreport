@@ -1,0 +1,6 @@
+{
+  "name": "Namma Ooru News — Tamil Nadu Local News Super-App",
+  "description": "Tamil Nadu local news super-app demo with multi-format news feeds, citizen news moderation workflow, sponsor ad carousel, 3-tier subscriptions, and Super Admin console.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
