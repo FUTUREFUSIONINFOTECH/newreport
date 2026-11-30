@@ -10,6 +10,9 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 export default defineConfig(() => ({
+  // GitHub Pages repository deployment path
+  base: '/newreport/',
+
   plugins: [
     react(),
     tailwindcss(),
