@@ -302,7 +302,7 @@ export const SuperAdminDashboard: React.FC = () => {
                 onClick={() => setTab('publish')}
                 className="min-h-[38px] px-3.5 py-1.5 text-xs font-medium bg-stone-900 text-white rounded-lg hover:bg-[#9A3412] transition-colors whitespace-nowrap shrink-0"
               >
-                {lang === 'ta' ? '+ புதிய செய்தி' : '+ New Story'}
+                {lang === 'ta' ? '+ புதிய செய்தி' : '+ New News'}
               </button>
               <button
                 type="button"
