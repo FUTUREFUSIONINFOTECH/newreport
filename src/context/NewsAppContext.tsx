@@ -113,6 +113,10 @@ interface NewsAppContextValue {
   toggleAdCarousel: (id: string) => void;
   recordAdClick: (id: string) => void;
   registerUser: (payload: RegisterUserPayload) => SubscriberUser;
+  updateUserProfile: (
+    userId: string,
+    updates: Pick<SubscriberUser, 'name' | 'phone' | 'email' | 'district'>
+  ) => void;
   signInAsUser: (userId: string) => void;
   signOut: () => void;
   upgradeUserPlan: (userId: string, planTier: PlanTier, method: string) => void;
@@ -134,22 +138,61 @@ function getDefaultState(): PersistedState {
   };
 }
 
+function isLegacyViteAssetPath(imageUrl?: string): boolean {
+  return Boolean(
+    imageUrl &&
+      (imageUrl.startsWith('/src/assets/') ||
+        imageUrl.startsWith('src/assets/') ||
+        imageUrl.includes('/src/assets/'))
+  );
+}
+
 function loadState(): PersistedState {
   if (typeof window === 'undefined') return getDefaultState();
+
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return getDefaultState();
+
     const parsed = JSON.parse(raw) as Partial<PersistedState>;
-    if (!parsed.newsItems || !parsed.ads || !parsed.subscribers || !parsed.payments) {
+
+    if (
+      !Array.isArray(parsed.newsItems) ||
+      !Array.isArray(parsed.ads) ||
+      !Array.isArray(parsed.subscribers) ||
+      !Array.isArray(parsed.payments)
+    ) {
       return getDefaultState();
     }
+
+    // Older demo data stored source paths such as /src/assets/images/...
+    // Those paths are not served by Vite in the browser. Restore the
+    // imported Vite asset URLs from seedData for the matching demo records.
+    const newsItems = parsed.newsItems.map((item) => {
+      if (!isLegacyViteAssetPath(item.imageUrl)) return item;
+
+      const seededItem = INITIAL_NEWS.find((news) => news.id === item.id);
+      return seededItem
+        ? { ...item, imageUrl: seededItem.imageUrl }
+        : { ...item, imageUrl: undefined };
+    });
+
+    const ads = parsed.ads.map((ad) => {
+      if (!isLegacyViteAssetPath(ad.imageUrl)) return ad;
+
+      const seededAd = INITIAL_ADS.find((initialAd) => initialAd.id === ad.id);
+      return seededAd
+        ? { ...ad, imageUrl: seededAd.imageUrl }
+        : { ...ad, imageUrl: '' };
+    });
+
     return {
-      newsItems: parsed.newsItems,
-      ads: parsed.ads,
+      newsItems,
+      ads,
       subscribers: parsed.subscribers,
       payments: parsed.payments,
       currentUserId: parsed.currentUserId ?? INITIAL_SUBSCRIBERS[0].id,
-      readStoryIds: parsed.readStoryIds ?? [],
+      readStoryIds: Array.isArray(parsed.readStoryIds) ? parsed.readStoryIds : [],
     };
   } catch {
     return getDefaultState();
@@ -482,6 +525,36 @@ export const NewsAppProvider: React.FC<{ children: React.ReactNode }> = ({ child
     return newUser;
   };
 
+  const updateUserProfile = (
+    userId: string,
+    updates: Pick<SubscriberUser, 'name' | 'phone' | 'email' | 'district'>
+  ) => {
+    const cleanUpdates = {
+      name: updates.name.trim(),
+      phone: updates.phone.trim(),
+      email: updates.email.trim(),
+      district: updates.district,
+    };
+
+    if (!cleanUpdates.name || !cleanUpdates.phone || !cleanUpdates.email) {
+      showToast(
+        lang === 'ta'
+          ? 'பெயர், மொபைல் எண், மின்னஞ்சல் ஆகியவற்றை நிரப்பவும்.'
+          : 'Please enter your name, mobile number and email.'
+      );
+      return;
+    }
+
+    setState((prev) => ({
+      ...prev,
+      subscribers: prev.subscribers.map((user) =>
+        user.id === userId ? { ...user, ...cleanUpdates } : user
+      ),
+    }));
+
+    showToast(lang === 'ta' ? 'சுயவிவரம் புதுப்பிக்கப்பட்டது.' : 'Profile updated successfully.');
+  };
+
   const signInAsUser = (userId: string) => {
     setState((prev) => ({
       ...prev,
@@ -593,6 +666,7 @@ export const NewsAppProvider: React.FC<{ children: React.ReactNode }> = ({ child
         toggleAdCarousel,
         recordAdClick,
         registerUser,
+        updateUserProfile,
         signInAsUser,
         signOut,
         upgradeUserPlan,

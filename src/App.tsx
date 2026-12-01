@@ -315,15 +315,28 @@ const CompactMobileCustomerApp: React.FC = () => {
 };
 
 const AppShell: React.FC = () => {
-  const { view, lang, toastMessage, setView } = useNewsApp();
+  const {
+  view,
+  lang,
+  toastMessage,
+  setView,
+  websiteSubView,
+} = useNewsApp();
   const [customerFrameMode, setCustomerFrameMode] = useState<'monitor' | 'dual'>('monitor');
 
-  const isCustomerWebView = view === 'feed' || view === 'submit' || view === 'plans';
+  const isCustomerWebView =
+  view === 'website' ||
+  view === 'feed' ||
+  view === 'submit' ||
+  view === 'plans';
+
+const activeWebsiteView =
+  view === 'website' ? websiteSubView : view;
 
   const customerUrl =
-    view === 'feed'
+    activeWebsiteView === 'feed'
       ? 'https://nammaooru.in/tamilnadu-news'
-      : view === 'submit'
+      : activeWebsiteView === 'submit'
       ? 'https://nammaooru.in/citizen-report'
       : 'https://nammaooru.in/subscription-plans';
 
@@ -387,9 +400,9 @@ const AppShell: React.FC = () => {
                 : 'Customer Website · Website Monitor Frame'
             }
           >
-            {view === 'feed' && <NewsFeedView />}
-            {view === 'submit' && <CitizenSubmitView />}
-            {view === 'plans' && <SubscriptionPlansView />}
+            {activeWebsiteView === 'feed' && <NewsFeedView />}
+            {activeWebsiteView === 'submit' && <CitizenSubmitView />}
+            {activeWebsiteView === 'plans' && <SubscriptionPlansView />}
           </MonitorFrame>
         )}
 
@@ -404,9 +417,9 @@ const AppShell: React.FC = () => {
                     : 'Customer Website · Monitor Frame'
                 }
               >
-                {view === 'feed' && <NewsFeedView />}
-                {view === 'submit' && <CitizenSubmitView />}
-                {view === 'plans' && <SubscriptionPlansView />}
+                {activeWebsiteView === 'feed' && <NewsFeedView />}
+                {activeWebsiteView === 'submit' && <CitizenSubmitView />}
+                {activeWebsiteView === 'plans' && <SubscriptionPlansView />}
               </MonitorFrame>
             </div>
             <div className="xl:col-span-4 pt-4">

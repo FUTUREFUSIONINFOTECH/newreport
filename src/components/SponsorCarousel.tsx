@@ -20,6 +20,7 @@ export const SponsorCarousel: React.FC<{ compact?: boolean }> = ({
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const [selectedAd, setSelectedAd] = useState<Advertisement | null>(null);
+  const [failedImageKey, setFailedImageKey] = useState<string | null>(null);
 
   useEffect(() => {
     if (activeCarouselAds.length <= 1 || paused) return;
@@ -42,6 +43,8 @@ export const SponsorCarousel: React.FC<{ compact?: boolean }> = ({
   if (activeCarouselAds.length === 0) return null;
 
   const currentAd = activeCarouselAds[index];
+  const currentImageKey = `${currentAd.id}:${currentAd.imageUrl || ''}`;
+  const imageFailed = failedImageKey === currentImageKey;
 
   const handleOpenAd = (ad: Advertisement) => {
     recordAdClick(ad.id);
@@ -81,13 +84,21 @@ export const SponsorCarousel: React.FC<{ compact?: boolean }> = ({
 
         <div className={`grid ${compact ? 'grid-cols-1' : 'grid-cols-1 md:grid-cols-12'} items-stretch`}>
           <div className={compact ? 'h-40 bg-stone-100' : 'h-52 min-h-[230px] bg-stone-100 md:col-span-5 md:h-auto'}>
-            <img
-              key={currentAd.id}
-              src={currentAd.imageUrl}
-              alt={`${currentAd.sponsorName} advertisement`}
-              referrerPolicy="no-referrer"
-              className="h-full w-full object-cover"
-            />
+            {currentAd.imageUrl && !imageFailed ? (
+              <img
+                key={currentImageKey}
+                src={currentAd.imageUrl}
+                alt={`${currentAd.sponsorName} advertisement`}
+                className="h-full w-full object-cover"
+                onError={() => setFailedImageKey(currentImageKey)}
+              />
+            ) : (
+              <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-[#FFF7E8] px-4 text-center text-amber-900">
+                <Megaphone className="h-9 w-9" />
+                <span className="text-sm font-semibold">{currentAd.sponsorName}</span>
+                <span className="text-xs">Advertisement image unavailable</span>
+              </div>
+            )}
           </div>
 
           <div className={`${compact ? 'p-4' : 'p-5 sm:p-7 md:col-span-7'} flex flex-col justify-between gap-4`}>
@@ -182,12 +193,20 @@ export const SponsorCarousel: React.FC<{ compact?: boolean }> = ({
         >
           <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white shadow-2xl">
             <div className="relative h-48 bg-stone-100">
-              <img
-                src={selectedAd.imageUrl}
-                alt={selectedAd.sponsorName}
-                referrerPolicy="no-referrer"
-                className="h-full w-full object-cover"
-              />
+              {selectedAd.imageUrl ? (
+                <img
+                  src={selectedAd.imageUrl}
+                  alt={selectedAd.sponsorName}
+                  className="h-full w-full object-cover"
+                  onError={(event) => {
+                    event.currentTarget.style.display = 'none';
+                  }}
+                />
+              ) : (
+                <div className="flex h-full w-full items-center justify-center bg-[#FFF7E8] text-amber-900">
+                  <Megaphone className="h-10 w-10" />
+                </div>
+              )}
               <button
                 type="button"
                 onClick={closeModal}

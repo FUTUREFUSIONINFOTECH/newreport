@@ -13,6 +13,7 @@ export const AuthModal: React.FC = () => {
     registerUser,
     signInAsUser,
     signOut,
+    updateUserProfile,
     openPlansView,
     lang,
   } = useNewsApp();
@@ -23,6 +24,11 @@ export const AuthModal: React.FC = () => {
   const [email, setEmail] = useState('');
   const [district, setDistrict] = useState<Exclude<District, 'All'>>('Chennai');
   const [planTier, setPlanTier] = useState<PlanTier>('plus');
+  const [isEditingProfile, setIsEditingProfile] = useState(false);
+  const [profileName, setProfileName] = useState('');
+  const [profilePhone, setProfilePhone] = useState('');
+  const [profileEmail, setProfileEmail] = useState('');
+  const [profileDistrict, setProfileDistrict] = useState<Exclude<District, 'All'>>('Chennai');
 
   if (!authModalOpen) return null;
 
@@ -107,82 +113,129 @@ export const AuthModal: React.FC = () => {
         <div className="p-6 overflow-y-auto space-y-5">
           {activeTab === 'account' && currentUser && (
             <div className="space-y-4">
-              <div className="rounded-2xl border border-stone-200 bg-[#F4F0E8] p-5">
-                <div className="flex items-center gap-4">
-                  <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-stone-900 text-2xl font-bold text-white">
-                    {currentUser.name?.charAt(0)?.toUpperCase() || 'U'}
-                  </div>
-                  <div className="min-w-0">
-                    <p className="text-[10px] font-bold tracking-widest text-stone-500">
-                      CUSTOMER PROFILE
-                    </p>
-                    <h4 className="mt-1 break-words font-serif text-xl font-bold text-stone-900">
-                      {currentUser.name}
+              {isEditingProfile ? (
+                <form
+                  className="space-y-4"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    updateUserProfile(currentUser.id, {
+                      name: profileName,
+                      phone: profilePhone,
+                      email: profileEmail,
+                      district: profileDistrict,
+                    });
+                    setIsEditingProfile(false);
+                  }}
+                >
+                  <div>
+                    <h4 className="font-serif text-lg font-bold text-stone-900">
+                      {lang === 'ta' ? 'சுயவிவரத்தைத் திருத்து' : 'Edit Profile'}
                     </h4>
-                    <p className="mt-1 text-xs text-stone-600">{currentUser.status}</p>
+                    <p className="mt-1 text-xs text-stone-500">
+                      {lang === 'ta' ? 'உங்கள் கணக்கு விவரங்களை மாற்றவும்.' : 'Update your account information.'}
+                    </p>
                   </div>
-                </div>
-
-                <div className="mt-5 space-y-4 border-t border-stone-200 pt-4">
                   <div>
-                    <p className="text-xs text-stone-500">
+                    <label className="mb-1 block text-xs font-medium text-stone-700">
+                      {lang === 'ta' ? 'முழு பெயர்' : 'Full Name'}
+                    </label>
+                    <input required value={profileName} onChange={(e) => setProfileName(e.target.value)}
+                      className="min-h-[42px] w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm focus:border-[#9A3412] focus:outline-none" />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-stone-700">
                       {lang === 'ta' ? 'மொபைல் எண்' : 'Mobile Number'}
-                    </p>
-                    <p className="mt-1 break-words text-sm font-semibold text-stone-900">
-                      {currentUser.phone}
-                    </p>
+                    </label>
+                    <input required type="tel" value={profilePhone} onChange={(e) => setProfilePhone(e.target.value)}
+                      className="min-h-[42px] w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm focus:border-[#9A3412] focus:outline-none" />
                   </div>
                   <div>
-                    <p className="text-xs text-stone-500">
+                    <label className="mb-1 block text-xs font-medium text-stone-700">
                       {lang === 'ta' ? 'மின்னஞ்சல் முகவரி' : 'Email Address'}
-                    </p>
-                    <p className="mt-1 break-all text-sm font-semibold text-stone-900">
-                      {currentUser.email}
-                    </p>
+                    </label>
+                    <input required type="email" value={profileEmail} onChange={(e) => setProfileEmail(e.target.value)}
+                      className="min-h-[42px] w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm focus:border-[#9A3412] focus:outline-none" />
                   </div>
                   <div>
-                    <p className="text-xs text-stone-500">
+                    <label className="mb-1 block text-xs font-medium text-stone-700">
                       {lang === 'ta' ? 'மாவட்டம்' : 'District'}
-                    </p>
-                    <p className="mt-1 text-sm font-semibold text-stone-900">
-                      {currentUser.district}
-                    </p>
+                    </label>
+                    <select value={profileDistrict} onChange={(e) => setProfileDistrict(e.target.value as Exclude<District, 'All'>)}
+                      className="min-h-[42px] w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm focus:border-[#9A3412] focus:outline-none">
+                      {DISTRICTS.filter((d) => d.id !== 'All').map((d) => (
+                        <option key={d.id} value={d.id}>{lang === 'ta' ? `${d.labelTa} (${d.labelEn})` : d.labelEn}</option>
+                      ))}
+                    </select>
                   </div>
-                  <div className="rounded-xl border border-stone-200 bg-white p-4">
-                    <p className="text-xs text-stone-500">
-                      {lang === 'ta' ? 'தற்போதைய சந்தா திட்டம்' : 'Current Subscription Plan'}
-                    </p>
-                    <p className="mt-1 text-lg font-bold text-[#9A3412]">
-                      {SUBSCRIPTION_PLANS.find((p) => p.id === currentUser.planTier)?.[
-                        lang === 'ta' ? 'nameTa' : 'nameEn'
-                      ] || currentUser.planTier}
-                    </p>
+                  <div className="flex gap-2">
+                    <button type="submit" className="min-h-[44px] flex-1 rounded-lg bg-stone-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#9A3412]">
+                      {lang === 'ta' ? 'மாற்றங்களைச் சேமி' : 'Save Changes'}
+                    </button>
+                    <button type="button" onClick={() => setIsEditingProfile(false)}
+                      className="min-h-[44px] rounded-lg border border-stone-300 px-4 py-2.5 text-sm font-medium text-stone-700 hover:bg-stone-100">
+                      {lang === 'ta' ? 'ரத்து செய்' : 'Cancel'}
+                    </button>
                   </div>
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setAuthModalOpen(false);
-                  openPlansView();
-                }}
-                className="min-h-[46px] w-full rounded-xl bg-[#9A3412] px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#7C2D12]"
-              >
-                {lang === 'ta' ? 'சந்தா திட்டத்தை நிர்வகிக்க / மேம்படுத்த' : 'Manage / Upgrade Subscription'}
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  signOut();
-                  setMode('register');
-                }}
-                className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-stone-300 px-4 py-3 text-sm font-medium text-stone-700 transition-colors hover:bg-stone-100"
-              >
-                <LogOut className="h-4 w-4" />
-                <span>{lang === 'ta' ? 'வெளியேறு' : 'Sign Out'}</span>
-              </button>
+                </form>
+              ) : (
+                <>
+                  <div className="rounded-2xl border border-stone-200 bg-[#F4F0E8] p-5">
+                    <div className="flex items-center gap-4">
+                      <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-stone-900 text-2xl font-bold text-white">
+                        {currentUser.name?.charAt(0)?.toUpperCase() || 'U'}
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-[10px] font-bold tracking-widest text-stone-500">CUSTOMER PROFILE</p>
+                        <h4 className="mt-1 break-words font-serif text-xl font-bold text-stone-900">{currentUser.name}</h4>
+                        <p className="mt-1 text-xs text-stone-600">{currentUser.status}</p>
+                      </div>
+                    </div>
+                    <div className="mt-5 space-y-4 border-t border-stone-200 pt-4">
+                      <div>
+                        <p className="text-xs text-stone-500">{lang === 'ta' ? 'மொபைல் எண்' : 'Mobile Number'}</p>
+                        <p className="mt-1 break-words text-sm font-semibold text-stone-900">{currentUser.phone}</p>
+                      </div>
+                      <div>
+                        <p className="text-xs text-stone-500">{lang === 'ta' ? 'மின்னஞ்சல் முகவரி' : 'Email Address'}</p>
+                        <p className="mt-1 break-all text-sm font-semibold text-stone-900">{currentUser.email}</p>
+                      </div>
+                      <div>
+                        <p className="text-xs text-stone-500">{lang === 'ta' ? 'மாவட்டம்' : 'District'}</p>
+                        <p className="mt-1 text-sm font-semibold text-stone-900">{currentUser.district}</p>
+                      </div>
+                      <div className="rounded-xl border border-stone-200 bg-white p-4">
+                        <p className="text-xs text-stone-500">{lang === 'ta' ? 'தற்போதைய சந்தா திட்டம்' : 'Current Subscription Plan'}</p>
+                        <p className="mt-1 text-lg font-bold text-[#9A3412]">
+                          {SUBSCRIPTION_PLANS.find((p) => p.id === currentUser.planTier)?.[lang === 'ta' ? 'nameTa' : 'nameEn'] || currentUser.planTier}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                  <button type="button" onClick={() => {
+                    setProfileName(currentUser.name || '');
+                    setProfilePhone(currentUser.phone || '');
+                    setProfileEmail(currentUser.email || '');
+                    setProfileDistrict(currentUser.district);
+                    setIsEditingProfile(true);
+                  }} className="min-h-[44px] w-full rounded-xl border border-stone-300 bg-white px-4 py-3 text-sm font-semibold text-stone-800 hover:bg-stone-100">
+                    {lang === 'ta' ? 'சுயவிவரத்தைத் திருத்து' : 'Edit Profile'}
+                  </button>
+                  <button type="button" onClick={() => {
+                    setAuthModalOpen(false);
+                    openPlansView();
+                  }} className="min-h-[46px] w-full rounded-xl bg-[#9A3412] px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#7C2D12]">
+                    {lang === 'ta' ? 'சந்தா திட்டத்தை நிர்வகிக்க / மேம்படுத்த' : 'Manage / Upgrade Subscription'}
+                  </button>
+                  <button type="button" onClick={() => {
+                    signOut();
+                    setIsEditingProfile(false);
+                    setMode('register');
+                  }} className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-stone-300 px-4 py-3 text-sm font-medium text-stone-700 transition-colors hover:bg-stone-100">
+                    <LogOut className="h-4 w-4" />
+                    <span>{lang === 'ta' ? 'வெளியேறு' : 'Sign Out'}</span>
+                  </button>
+                </>
+              )}
             </div>
           )}
 
