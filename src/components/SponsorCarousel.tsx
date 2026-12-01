@@ -25,12 +25,12 @@ export const SponsorCarousel: React.FC<{ compact?: boolean }> = ({
   useEffect(() => {
     if (activeCarouselAds.length <= 1 || paused) return;
 
-    const timer = window.setInterval(() => {
+    const seconds = activeCarouselAds[index]?.displaySeconds || 5;
+    const timer = window.setTimeout(() => {
       setIndex((previous) => (previous + 1) % activeCarouselAds.length);
-    }, 5000);
-
-    return () => window.clearInterval(timer);
-  }, [activeCarouselAds.length, paused]);
+    }, seconds * 1000);
+    return () => window.clearTimeout(timer);
+  }, [activeCarouselAds.length, paused, index, activeCarouselAds]);
 
   useEffect(() => {
     setIndex((previous) =>
@@ -84,7 +84,11 @@ export const SponsorCarousel: React.FC<{ compact?: boolean }> = ({
 
         <div className={`grid ${compact ? 'grid-cols-1' : 'grid-cols-1 md:grid-cols-12'} items-stretch`}>
           <div className={compact ? 'h-40 bg-stone-100' : 'h-52 min-h-[230px] bg-stone-100 md:col-span-5 md:h-auto'}>
-            {currentAd.imageUrl && !imageFailed ? (
+            {currentAd.mediaType === 'video' && currentAd.imageUrl ? (
+              <video key={currentImageKey} src={currentAd.imageUrl} autoPlay muted playsInline className="h-full w-full object-cover" />
+            ) : currentAd.mediaType === 'text' ? (
+              <div className="flex h-full w-full items-center justify-center bg-[#FFF7E8] p-5 text-center text-lg font-semibold text-amber-950">{lang === 'ta' ? currentAd.titleTa : currentAd.titleEn}</div>
+            ) : currentAd.imageUrl && !imageFailed ? (
               <img
                 key={currentImageKey}
                 src={currentAd.imageUrl}

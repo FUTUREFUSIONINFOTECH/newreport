@@ -16,6 +16,7 @@ export const SubscriptionPlansView: React.FC = () => {
 
   const [checkoutPlan, setCheckoutPlan] = useState<SubscriptionPlan | null>(null);
   const [paymentMethod, setPaymentMethod] = useState('GPay / PhonePe UPI');
+  const [billingCycle, setBillingCycle] = useState<'monthly'|'yearly'>('monthly');
 
   const paidPlans = SUBSCRIPTION_PLANS.filter((p) => p.id !== 'free');
   const freePlan = SUBSCRIPTION_PLANS.find((p) => p.id === 'free')!;
@@ -35,7 +36,7 @@ export const SubscriptionPlansView: React.FC = () => {
   const handleConfirmPayment = (e: React.FormEvent) => {
     e.preventDefault();
     if (!checkoutPlan || !currentUser) return;
-    upgradeUserPlan(currentUser.id, checkoutPlan.id, paymentMethod);
+    upgradeUserPlan(currentUser.id, checkoutPlan.id, `${paymentMethod} (${billingCycle})`, billingCycle === 'yearly' ? checkoutPlan.priceMonthly * 12 : checkoutPlan.priceMonthly);
     setCheckoutPlan(null);
   };
 
@@ -117,6 +118,14 @@ export const SubscriptionPlansView: React.FC = () => {
         </button>
       </section>
 
+      <div className="flex items-center justify-between gap-3 my-6">
+        <div><h2 className="font-serif text-xl font-semibold text-stone-900">{lang === 'ta' ? 'சந்தா கால அளவு' : 'Choose subscription period'}</h2><p className="text-xs text-stone-500">{lang === 'ta' ? 'மாதாந்திர அல்லது வருடாந்திர சந்தா' : 'Select monthly or yearly billing'}</p></div>
+        <div className="inline-flex rounded-lg border border-stone-200 bg-white p-1">
+          <button type="button" onClick={()=>setBillingCycle('monthly')} className={`px-4 py-2 rounded-md text-xs font-semibold ${billingCycle==='monthly'?'bg-stone-900 text-white':'text-stone-600'}`}>Monthly</button>
+          <button type="button" onClick={()=>setBillingCycle('yearly')} className={`px-4 py-2 rounded-md text-xs font-semibold ${billingCycle==='yearly'?'bg-stone-900 text-white':'text-stone-600'}`}>Yearly · Yearly</button>
+        </div>
+      </div>
+
       {/* 3 Paid Subscription Plans */}
       <section className="grid grid-cols-1 lg:grid-cols-3 gap-6 my-8 items-stretch">
         {paidPlans.map((plan) => {
@@ -145,10 +154,10 @@ export const SubscriptionPlansView: React.FC = () => {
 
                 <div className="pb-5 border-b border-stone-200 flex items-baseline gap-1.5">
                   <span className="font-serif text-4xl font-bold text-stone-900 font-mono tabular-nums">
-                    ₹{plan.priceMonthly}
+                    ₹{billingCycle === 'yearly' ? plan.priceMonthly * 12 : plan.priceMonthly}
                   </span>
                   <span className="text-xs text-stone-500">
-                    / {lang === 'ta' ? 'மாதம்' : 'month'}
+                    / {billingCycle === 'yearly' ? (lang === 'ta' ? 'வருடம்' : 'year') : (lang === 'ta' ? 'மாதம்' : 'month')}
                   </span>
                 </div>
 
@@ -180,8 +189,8 @@ export const SubscriptionPlansView: React.FC = () => {
                       ? 'செயலில் உள்ள திட்டம்'
                       : 'Active Plan'
                     : lang === 'ta'
-                    ? `₹${plan.priceMonthly} செலுத்தித் தொடங்குக`
-                    : `Subscribe for ₹${plan.priceMonthly}/mo`}
+                    ? `₹${billingCycle === 'yearly' ? plan.priceMonthly * 12 : plan.priceMonthly} செலுத்தித் தொடங்குக`
+                    : `Subscribe for ₹${billingCycle === 'yearly' ? plan.priceMonthly * 12 : plan.priceMonthly}/${billingCycle === 'yearly' ? 'yr' : 'mo'}`}
                 </button>
               </div>
             </div>
@@ -290,7 +299,7 @@ export const SubscriptionPlansView: React.FC = () => {
                 {lang === 'ta' ? checkoutPlan.nameTa : checkoutPlan.nameEn}
               </p>
               <p className="text-xl font-mono tabular-nums font-bold text-[#9A3412]">
-                ₹{checkoutPlan.priceMonthly} / month
+                ₹{billingCycle === 'yearly' ? checkoutPlan.priceMonthly * 12 : checkoutPlan.priceMonthly} / {billingCycle === 'yearly' ? 'year' : 'month'}
               </p>
             </div>
 
@@ -314,8 +323,8 @@ export const SubscriptionPlansView: React.FC = () => {
               className="w-full min-h-[44px] py-2.5 px-4 bg-[#9A3412] text-white text-sm font-medium rounded-lg hover:bg-[#7C2D12] transition-colors"
             >
               {lang === 'ta'
-                ? `₹${checkoutPlan.priceMonthly} செலுத்தி செயல்படுத்துக`
-                : `Pay ₹${checkoutPlan.priceMonthly} & Activate`}
+                ? `₹${billingCycle === 'yearly' ? checkoutPlan.priceMonthly * 12 : checkoutPlan.priceMonthly} செலுத்தி செயல்படுத்துக`
+                : `Pay ₹${billingCycle === 'yearly' ? checkoutPlan.priceMonthly * 12 : checkoutPlan.priceMonthly} & Activate`}
             </button>
           </form>
         </div>

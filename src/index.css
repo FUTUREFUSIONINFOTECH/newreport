@@ -34,3 +34,30 @@
     scroll-behavior: auto !important;
   }
 }
+
+
+/* Website-only brand palette: warm terracotta / rust.
+   Scoped to the desktop web application so the Mobile App and Super Admin
+   retain their existing component colors. */
+.website-app .bg-emerald-50 { background-color: #fbf1ec !important; }
+.website-app .bg-emerald-700 { background-color: #963f23 !important; }
+.website-app .bg-emerald-800 { background-color: #87381f !important; }
+.website-app .text-emerald-100 { color: #f9e9e1 !important; }
+.website-app .text-emerald-200 { color: #f4dfd5 !important; }
+.website-app .text-emerald-300 { color: #edc8b8 !important; }
+.website-app .text-emerald-700 { color: #963f23 !important; }
+.website-app .text-emerald-800 { color: #87381f !important; }
+.website-app .text-emerald-900 { color: #6f2d1b !important; }
+.website-app .border-emerald-300 { border-color: #dfaa93 !important; }
+.website-app .hover\\:bg-emerald-50:hover { background-color: #fbf1ec !important; }
+.website-app .hover\\:bg-emerald-800:hover { background-color: #87381f !important; }
+.website-app .hover\\:border-emerald-300:hover { border-color: #dfaa93 !important; }
+.website-app .hover\\:text-emerald-800:hover { color: #87381f !important; }
+.website-app .focus\\:border-emerald-600:focus { border-color: #a84b2b !important; }
+.website-app .focus\\:border-emerald-700:focus { border-color: #963f23 !important; }
+.website-app .from-emerald-50 { --tw-gradient-from: #fbf1ec var(--tw-gradient-from-position); --tw-gradient-to: rgb(251 241 236 / 0) var(--tw-gradient-to-position); --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to); }
+.website-app .from-emerald-950 { --tw-gradient-from: #552316 var(--tw-gradient-from-position); --tw-gradient-to: rgb(85 35 22 / 0) var(--tw-gradient-to-position); --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to); }
+.website-app .via-emerald-900 { --tw-gradient-to: rgb(111 45 27 / 0) var(--tw-gradient-to-position); --tw-gradient-stops: var(--tw-gradient-from), #6f2d1b var(--tw-gradient-via-position), var(--tw-gradient-to); }
+.website-app .to-emerald-700 { --tw-gradient-to: #963f23 var(--tw-gradient-to-position); }
+.website-app .to-emerald-900 { --tw-gradient-to: #6f2d1b var(--tw-gradient-to-position); }
+.website-app .to-teal-800 { --tw-gradient-to: #a94d2d var(--tw-gradient-to-position); }

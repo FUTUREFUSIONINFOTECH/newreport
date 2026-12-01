@@ -304,6 +304,15 @@ export const NewsReaderModal: React.FC = () => {
                   </p>
                 ))}
               </div>
+              {item.attachmentDataUrl && (
+                <div className="rounded-xl border border-stone-200 bg-white p-3 flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-stone-800">📎 {item.attachmentName || 'News attachment'}</p>
+                    <p className="text-[11px] text-stone-500">Supporting file attached to this news</p>
+                  </div>
+                  <a href={item.attachmentDataUrl} download={item.attachmentName || 'news-attachment'} className="shrink-0 text-xs font-semibold text-[#9A3412] underline">Download</a>
+                </div>
+              )}
             </>
           )}
         </div>

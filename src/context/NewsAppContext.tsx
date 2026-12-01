@@ -27,9 +27,14 @@ interface PersistedState {
   payments: PaymentRecord[];
   currentUserId: string | null;
   readStoryIds: string[];
+  reporterEnquiries?: ReporterEnquiry[];
+  notifications?: AppNotification[];
 }
 
 const STORAGE_KEY = 'namma_ooru_superapp_demo_v1';
+
+interface ReporterEnquiry { id: string; userId: string; name: string; email: string; phone: string; city: string; reason: string; status: 'Pending' | 'Documents Required' | 'Approved' | 'Rejected'; requestedDocuments?: string; uploadedDocuments?: string; rejectionReason?: string; }
+interface AppNotification { id: string; userId: string; title: string; message: string; date: string; read: boolean; }
 
 interface SubmitCitizenPayload {
   titleTa: string;
@@ -42,6 +47,8 @@ interface SubmitCitizenPayload {
   format: NewsFormat;
   imageUrl?: string;
   mediaDataUrl?: string;
+  attachmentName?: string;
+  attachmentDataUrl?: string;
 }
 
 interface PublishAdminPayload extends SubmitCitizenPayload {
@@ -66,6 +73,8 @@ interface AddAdPayload {
   paymentAmount: number;
   paymentStatus: 'Paid' | 'Pending';
   activeInCarousel: boolean;
+  mediaType?: 'image' | 'video' | 'text';
+  displaySeconds?: number;
 }
 
 interface RegisterUserPayload {
@@ -97,6 +106,8 @@ interface NewsAppContextValue {
   payments: PaymentRecord[];
   currentUser: SubscriberUser | null;
   readStoryIds: string[];
+  reporterEnquiries: ReporterEnquiry[];
+  notifications: AppNotification[];
   freeReadsUsed: number;
   freeReadLimit: number;
   authModalOpen: boolean;
@@ -107,10 +118,17 @@ interface NewsAppContextValue {
   markStoryRead: (id: string) => void;
   submitCitizenNews: (payload: SubmitCitizenPayload) => NewsItem;
   publishAdminNews: (payload: PublishAdminPayload) => NewsItem;
-  approveNews: (id: string, editedTitleTa?: string, editedTitleEn?: string) => void;
+  approveNews: (id: string, editedTitleTa?: string, editedTitleEn?: string, rewardAmount?: number) => void;
+  addNewsLike: (id: string) => void;
+  addNewsComment: (id: string, comment: string) => void;
+  submitReporterEnquiry: (payload: {name:string;email:string;phone:string;city:string;reason:string}) => void;
+  updateReporterEnquiry: (id:string, updates: Partial<ReporterEnquiry>) => void;
+  updateNews: (id:string, updates: Partial<NewsItem>) => void;
+  withdrawWallet: (amount:number) => void;
   rejectNews: (id: string, reason: string) => void;
   addAdvertisement: (payload: AddAdPayload) => void;
   toggleAdCarousel: (id: string) => void;
+  updateAdvertisement: (id:string, updates:Partial<Advertisement>) => void;
   recordAdClick: (id: string) => void;
   registerUser: (payload: RegisterUserPayload) => SubscriberUser;
   updateUserProfile: (
@@ -119,7 +137,7 @@ interface NewsAppContextValue {
   ) => void;
   signInAsUser: (userId: string) => void;
   signOut: () => void;
-  upgradeUserPlan: (userId: string, planTier: PlanTier, method: string) => void;
+  upgradeUserPlan: (userId: string, planTier: PlanTier, method: string, paidAmount?: number) => void;
   resetDemoData: () => void;
   toastMessage: string | null;
   showToast: (msg: string) => void;
@@ -135,6 +153,8 @@ function getDefaultState(): PersistedState {
     payments: INITIAL_PAYMENTS,
     currentUserId: INITIAL_SUBSCRIBERS[0].id,
     readStoryIds: [],
+    reporterEnquiries: [],
+    notifications: [],
   };
 }
 
@@ -193,6 +213,8 @@ function loadState(): PersistedState {
       payments: parsed.payments,
       currentUserId: parsed.currentUserId ?? INITIAL_SUBSCRIBERS[0].id,
       readStoryIds: Array.isArray(parsed.readStoryIds) ? parsed.readStoryIds : [],
+      reporterEnquiries: Array.isArray(parsed.reporterEnquiries) ? parsed.reporterEnquiries : [],
+      notifications: Array.isArray(parsed.notifications) ? parsed.notifications : [],
     };
   } catch {
     return getDefaultState();
@@ -234,6 +256,24 @@ export const NewsAppProvider: React.FC<{ children: React.ReactNode }> = ({ child
       // ignore storage quota
     }
   }, [state]);
+
+  // Keep website/mobile/admin previews in sync when the same demo is open in
+  // multiple tabs or browser windows on the same origin.
+  useEffect(() => {
+    const syncFromOtherTab = (event: StorageEvent) => {
+      if (event.key !== STORAGE_KEY || !event.newValue) return;
+      try {
+        const incoming = JSON.parse(event.newValue) as PersistedState;
+        if (Array.isArray(incoming.newsItems) && Array.isArray(incoming.ads)) {
+          setState(incoming);
+        }
+      } catch {
+        // Ignore malformed or partial external updates.
+      }
+    };
+    window.addEventListener('storage', syncFromOtherTab);
+    return () => window.removeEventListener('storage', syncFromOtherTab);
+  }, []);
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
@@ -325,8 +365,8 @@ export const NewsAppProvider: React.FC<{ children: React.ReactNode }> = ({ child
       district: payload.district,
       format: payload.format,
       status: 'pending', // Strictly goes to Super Admin moderation queue first!
-      source: 'citizen',
-      authorName: currentUser ? `${currentUser.name} (பயனர்)` : 'Citizen Reporter',
+      source: currentUser?.role === 'reporter' ? 'reporter' : 'citizen',
+      authorName: currentUser ? `${currentUser.name}${currentUser.role === 'reporter' ? ' (Reporter)' : ' (பயனர்)'}` : 'Citizen Reporter',
       authorPhone: currentUser?.phone,
       dateLabel: 'நவ 30, 2026',
       publishedAt: nowIso,
@@ -335,7 +375,11 @@ export const NewsAppProvider: React.FC<{ children: React.ReactNode }> = ({ child
       videoDuration: payload.format === 'video' ? '02:10' : undefined,
       imageUrl: payload.imageUrl,
       mediaDataUrl: payload.mediaDataUrl,
+      attachmentDataUrl: payload.attachmentDataUrl,
       views: 0,
+      attachmentName: payload.attachmentName,
+      likes: 0,
+      comments: [],
     };
 
     setState((prev) => ({
@@ -368,8 +412,12 @@ export const NewsAppProvider: React.FC<{ children: React.ReactNode }> = ({ child
       videoDuration: payload.format === 'video' ? payload.videoDuration || '03:15' : undefined,
       imageUrl: payload.imageUrl,
       mediaDataUrl: payload.mediaDataUrl,
+      attachmentDataUrl: payload.attachmentDataUrl,
+      attachmentName: payload.attachmentName,
       views: 1,
       featured: payload.featured,
+      likes: 0,
+      comments: [],
     };
 
     setState((prev) => ({
@@ -379,21 +427,26 @@ export const NewsAppProvider: React.FC<{ children: React.ReactNode }> = ({ child
     return item;
   };
 
-  const approveNews = (id: string, editedTitleTa?: string, editedTitleEn?: string) => {
-    setState((prev) => ({
-      ...prev,
-      newsItems: prev.newsItems.map((n) =>
-        n.id === id
-          ? {
-              ...n,
-              status: 'published',
-              titleTa: editedTitleTa?.trim() ? editedTitleTa.trim() : n.titleTa,
-              titleEn: editedTitleEn?.trim() ? editedTitleEn.trim() : n.titleEn,
-              publishedAt: new Date().toISOString().slice(0, 19),
-            }
-          : n
-      ),
-    }));
+  const approveNews = (id: string, editedTitleTa?: string, editedTitleEn?: string, rewardAmount = 0) => {
+    setState((prev) => {
+      const target = prev.newsItems.find((n) => n.id === id);
+      const amount = Math.max(0, Number(rewardAmount) || 0);
+      const updatedNews = prev.newsItems.map((n) => n.id === id ? {
+        ...n, status: 'published' as const,
+        titleTa: editedTitleTa?.trim() ? editedTitleTa.trim() : n.titleTa,
+        titleEn: editedTitleEn?.trim() ? editedTitleEn.trim() : n.titleEn,
+        publishedAt: new Date().toISOString().slice(0, 19), rewardAmount: amount,
+      } : n);
+      const owner = target?.authorPhone ? prev.subscribers.find(u => u.phone === target.authorPhone) : undefined;
+      const alreadyCredited = prev.payments.some(p => p.id === `news-reward-${id}`);
+      return {
+        ...prev,
+        newsItems: updatedNews,
+        subscribers: owner && amount > 0 && !alreadyCredited ? prev.subscribers.map(u => u.id === owner.id ? {...u, walletBalance: (u.walletBalance || 0) + amount} : u) : prev.subscribers,
+        payments: owner && amount > 0 && !alreadyCredited ? [{id:`news-reward-${id}`,type:'News Reward' as const,partyName:owner.name,description:`Reward for ${target?.titleEn || 'published news'}`,amount,date:new Date().toISOString().slice(0,10),method:'Wallet Credit',status:'Completed' as const},...prev.payments] : prev.payments,
+        notifications: owner ? [{id:`notification-${Date.now()}`,userId:owner.id,title:'News published',message:`Your news was published. Reward credited: ₹${amount}`,date:new Date().toISOString(),read:false},...(prev.notifications || [])] : prev.notifications || [],
+      };
+    });
     showToast(
       lang === 'ta'
         ? 'செய்தி அங்கீகரிக்கப்பட்டு வாசகர் செயலியில் வெளியிடப்பட்டது.'
@@ -401,19 +454,39 @@ export const NewsAppProvider: React.FC<{ children: React.ReactNode }> = ({ child
     );
   };
 
+  const addNewsLike = (id: string) => setState(prev => ({...prev, newsItems: prev.newsItems.map(n => n.id === id ? {...n, likes: (n.likes || 0) + 1} : n)}));
+  const addNewsComment = (id: string, comment: string) => {
+    if (!comment.trim()) return;
+    setState(prev => ({...prev, newsItems: prev.newsItems.map(n => n.id === id ? {...n, comments:[...(n.comments || []), {id:`comment-${Date.now()}`,author:currentUser?.name || 'Guest',text:comment.trim(),date:new Date().toISOString()}]} : n)}));
+  };
+  const submitReporterEnquiry = (payload: {name:string;email:string;phone:string;city:string;reason:string}) => {
+    if (!currentUser) return;
+    const enquiry: ReporterEnquiry = {id:`reporter-${Date.now()}`,userId:currentUser.id,...payload,status:'Pending'};
+    setState(prev => ({...prev, reporterEnquiries:[enquiry,...(prev.reporterEnquiries || [])]}));
+    showToast(lang === 'ta' ? 'ரிப்போர்டர் விண்ணப்பம் அனுப்பப்பட்டது.' : 'Reporter enquiry submitted.');
+  };
+  const updateReporterEnquiry = (id:string, updates:Partial<ReporterEnquiry>) => setState(prev => ({
+    ...prev,
+    reporterEnquiries:(prev.reporterEnquiries || []).map(e => e.id === id ? {...e,...updates} : e),
+    subscribers: updates.status === 'Approved' ? prev.subscribers.map(u => u.id === (prev.reporterEnquiries || []).find(e => e.id === id)?.userId ? {...u,role:'reporter'} : u) : prev.subscribers,
+  }));
+  const updateNews = (id:string, updates:Partial<NewsItem>) => setState(prev => ({...prev,newsItems:prev.newsItems.map(n => n.id === id ? {...n,...updates} : n)}));
+  const withdrawWallet = (amount:number) => {
+    if (!currentUser || amount <= 0 || amount > (currentUser.walletBalance || 0)) { showToast(lang === 'ta' ? 'போதுமான Wallet Balance இல்லை.' : 'Insufficient wallet balance.'); return; }
+    setState(prev => ({...prev,subscribers:prev.subscribers.map(u => u.id === currentUser.id ? {...u,walletBalance:(u.walletBalance || 0)-amount} : u),payments:[{id:`withdraw-${Date.now()}`,type:'Withdrawal',partyName:currentUser.name,description:'Wallet withdrawal request',amount,date:new Date().toISOString().slice(0,10),method:'Bank Transfer Request',status:'Pending'},...prev.payments]}));
+    showToast(lang === 'ta' ? 'Withdrawal கோரிக்கை அனுப்பப்பட்டது.' : 'Withdrawal request submitted.');
+  };
+
   const rejectNews = (id: string, reason: string) => {
-    setState((prev) => ({
-      ...prev,
-      newsItems: prev.newsItems.map((n) =>
-        n.id === id
-          ? {
-              ...n,
-              status: 'rejected',
-              rejectionReason: reason || 'Could not verify local source details.',
-            }
-          : n
-      ),
-    }));
+    setState((prev) => {
+      const target = prev.newsItems.find(n=>n.id===id);
+      const owner = target?.authorPhone ? prev.subscribers.find(u=>u.phone===target.authorPhone) : undefined;
+      return {
+        ...prev,
+        newsItems: prev.newsItems.map((n) => n.id === id ? {...n,status:'rejected',rejectionReason:reason || 'Could not verify local source details.'} : n),
+        notifications: owner ? [{id:`notification-${Date.now()}`,userId:owner.id,title:'News rejected',message:`Your news was rejected. Reason: ${reason || 'Could not verify local source details.'}`,date:new Date().toISOString(),read:false},...(prev.notifications || [])] : prev.notifications || [],
+      };
+    });
     showToast(lang === 'ta' ? 'செய்தி நிராகரிக்கப்பட்டது.' : 'Submission marked as rejected.');
   };
 
@@ -437,6 +510,8 @@ export const NewsAppProvider: React.FC<{ children: React.ReactNode }> = ({ child
       activeInCarousel: payload.activeInCarousel,
       impressions: 0,
       clicks: 0,
+      mediaType: payload.mediaType || 'image',
+      displaySeconds: Math.max(1, payload.displaySeconds || 5),
     };
 
     const newPayment: PaymentRecord = {
@@ -462,6 +537,8 @@ export const NewsAppProvider: React.FC<{ children: React.ReactNode }> = ({ child
         : 'Sponsor advertisement added and logged in revenue ledger.'
     );
   };
+
+  const updateAdvertisement = (id:string, updates:Partial<Advertisement>) => setState(prev => ({...prev,ads:prev.ads.map(a=>a.id===id?{...a,...updates}:a)}));
 
   const toggleAdCarousel = (id: string) => {
     setState((prev) => ({
@@ -578,20 +655,21 @@ export const NewsAppProvider: React.FC<{ children: React.ReactNode }> = ({ child
     showToast(lang === 'ta' ? 'வெளியேறிவிட்டீர்கள்.' : 'Signed out.');
   };
 
-  const upgradeUserPlan = (userId: string, planTier: PlanTier, method: string) => {
+  const upgradeUserPlan = (userId: string, planTier: PlanTier, method: string, paidAmount?: number) => {
     const plan = SUBSCRIPTION_PLANS.find((p) => p.id === planTier) ?? SUBSCRIPTION_PLANS[0];
     const targetUser = state.subscribers.find((u) => u.id === userId);
     if (!targetUser) return;
     const today = '2026-11-30';
 
+    const actualAmount = paidAmount ?? plan.priceMonthly;
     const payment: PaymentRecord | null =
-      plan.priceMonthly > 0
+      actualAmount > 0
         ? {
             id: `pay-upg-${Date.now()}`,
             type: 'Subscription',
             partyName: targetUser.name,
             description: `${plan.nameEn} (Plan Activation)`,
-            amount: plan.priceMonthly,
+            amount: actualAmount,
             date: today,
             method,
             status: 'Completed',
@@ -605,9 +683,9 @@ export const NewsAppProvider: React.FC<{ children: React.ReactNode }> = ({ child
           ? {
               ...u,
               planTier,
-              lastPaymentDate: plan.priceMonthly > 0 ? today : u.lastPaymentDate,
-              totalPaid: u.totalPaid + plan.priceMonthly,
-              status: plan.priceMonthly > 0 ? 'Active' : 'Trial',
+              lastPaymentDate: actualAmount > 0 ? today : u.lastPaymentDate,
+              totalPaid: u.totalPaid + actualAmount,
+              status: actualAmount > 0 ? 'Active' : 'Trial',
             }
           : u
       ),
@@ -650,6 +728,8 @@ export const NewsAppProvider: React.FC<{ children: React.ReactNode }> = ({ child
         payments: state.payments,
         currentUser,
         readStoryIds: state.readStoryIds,
+        reporterEnquiries: state.reporterEnquiries || [],
+        notifications: (state.notifications || []).filter(n => n.userId === currentUser?.id),
         freeReadsUsed,
         freeReadLimit,
         authModalOpen,
@@ -661,9 +741,16 @@ export const NewsAppProvider: React.FC<{ children: React.ReactNode }> = ({ child
         submitCitizenNews,
         publishAdminNews,
         approveNews,
+        addNewsLike,
+        addNewsComment,
+        submitReporterEnquiry,
+        updateReporterEnquiry,
+        updateNews,
+        withdrawWallet,
         rejectNews,
         addAdvertisement,
         toggleAdCarousel,
+        updateAdvertisement,
         recordAdClick,
         registerUser,
         updateUserProfile,

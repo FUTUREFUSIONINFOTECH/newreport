@@ -22,7 +22,7 @@ export const TopBar: React.FC = () => {
     labelEn: string;
   }[] = [
     { id: 'mobile', icon: Smartphone, labelTa: 'மொபைல் ஆப்', labelEn: 'Mobile App' },
-    { id: 'feed', icon: Monitor, labelTa: 'வெப்சைட்', labelEn: 'Website' },
+    { id: 'website', icon: Monitor, labelTa: 'வெப்சைட்', labelEn: 'Website' },
     { id: 'admin', icon: ShieldCheck, labelTa: 'சூப்பர் அட்மின்', labelEn: 'Super Admin' },
   ];
 
@@ -96,11 +96,13 @@ export const TopBar: React.FC = () => {
               onClick={() => setAuthModalOpen(true)}
               className="min-h-[38px] sm:min-h-[40px] px-2.5 sm:px-4 py-2 text-[11px] sm:text-sm font-medium bg-stone-900 text-[#FBF9F5] rounded-lg hover:bg-[#9A3412] transition-colors whitespace-nowrap"
             >
-              {currentUser
-                ? `${currentUser.name.split(' ')[0]} · ${currentUser.planTier.toUpperCase()}`
-                : lang === 'ta'
-                ? 'உள்நுழை / பதிவு'
-                : 'Sign In / Join'}
+              {view === 'website'
+                ? (currentUser ? (lang === 'ta' ? 'கணக்கு' : 'Account') : (lang === 'ta' ? 'உள்நுழை / பதிவு' : 'Sign In / Join'))
+                : currentUser
+                  ? `${currentUser.name.split(' ')[0]} · ${currentUser.planTier.toUpperCase()}`
+                  : lang === 'ta'
+                    ? 'உள்நுழை / பதிவு'
+                    : 'Sign In / Join'}
             </button>
           </div>
         </div>

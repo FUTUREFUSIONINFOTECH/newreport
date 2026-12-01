@@ -4,7 +4,7 @@ export type NewsFormat = 'text' | 'photo' | 'audio' | 'video';
 
 export type NewsStatus = 'published' | 'pending' | 'rejected';
 
-export type NewsSource = 'admin' | 'citizen';
+export type NewsSource = 'admin' | 'citizen' | 'reporter';
 
 export type District =
   | 'All'
@@ -17,7 +17,7 @@ export type District =
 
 export type PlanTier = 'free' | 'basic' | 'plus' | 'super';
 
-export type AdCategory = 'Jewellery' | 'Hotel & Food' | 'Bakery' | 'Textiles' | 'Local Retail';
+export type AdCategory = 'Jewellery' | 'Hotel & Food' | 'Bakery' | 'Textiles' | 'Local Retail' | 'Education' | 'Healthcare' | 'Automobile' | 'Real Estate' | 'Other';
 
 export type AppView = 'website' | 'mobile' | 'admin';
 
@@ -47,6 +47,11 @@ export interface NewsItem {
   views: number;
   featured?: boolean;
   rejectionReason?: string;
+  rewardAmount?: number;
+  likes?: number;
+  comments?: { id: string; author: string; text: string; date: string }[];
+  attachmentName?: string;
+  attachmentDataUrl?: string;
 }
 
 export interface SubscriptionPlan {
@@ -84,6 +89,8 @@ export interface Advertisement {
   activeInCarousel: boolean;
   impressions: number;
   clicks: number;
+  mediaType?: 'image' | 'video' | 'text';
+  displaySeconds?: number;
 }
 
 export interface SubscriberUser {
@@ -97,11 +104,14 @@ export interface SubscriberUser {
   lastPaymentDate: string;
   totalPaid: number;
   status: 'Active' | 'Trial';
+  role?: 'customer' | 'reporter';
+  walletBalance?: number;
+  bankAccount?: string;
 }
 
 export interface PaymentRecord {
   id: string;
-  type: 'Subscription' | 'Advertisement';
+  type: 'Subscription' | 'Advertisement' | 'News Reward' | 'Withdrawal';
   partyName: string;
   description: string;
   amount: number;

@@ -11,12 +11,13 @@ import {
   Plus,
   Search,
   Upload,
+  Newspaper,
 } from 'lucide-react';
 import { DISTRICTS } from '../data/seedData';
 import { useNewsApp } from '../context/NewsAppContext';
 import { AdCategory, District, NewsFormat, PlanTier } from '../types/news';
 
-type AdminTab = 'overview' | 'moderation' | 'publish' | 'ads' | 'subscribers';
+type AdminTab = 'overview' | 'moderation' | 'publish' | 'published' | 'ads' | 'subscribers' | 'reporters';
 
 export const SuperAdminDashboard: React.FC = () => {
   const {
@@ -30,8 +31,12 @@ export const SuperAdminDashboard: React.FC = () => {
     approveNews,
     rejectNews,
     publishAdminNews,
+    reporterEnquiries,
+    updateReporterEnquiry,
+    updateNews,
     addAdvertisement,
     toggleAdCarousel,
+    updateAdvertisement,
     resetDemoData,
     showToast,
     setView,
@@ -42,6 +47,11 @@ export const SuperAdminDashboard: React.FC = () => {
   // Moderation edits & reject notes
   const [editTitles, setEditTitles] = useState<Record<string, string>>({});
   const [rejectReasons, setRejectReasons] = useState<Record<string, string>>({});
+  const [rewardAmounts, setRewardAmounts] = useState<Record<string,string>>({});
+  const [customerNewsRate, setCustomerNewsRate] = useState(0);
+  const [reporterNewsRate, setReporterNewsRate] = useState(0);
+  const [requestedDocs, setRequestedDocs] = useState<Record<string,string>>({});
+  const [publishedEdits, setPublishedEdits] = useState<Record<string,string>>({});
 
   // Admin publish official news state
   const [pubTitleTa, setPubTitleTa] = useState('');
@@ -51,6 +61,8 @@ export const SuperAdminDashboard: React.FC = () => {
   const [pubDistrict, setPubDistrict] = useState<Exclude<District, 'All'>>('Chennai');
   const [pubFormat, setPubFormat] = useState<NewsFormat>('text');
   const [pubMediaUrl, setPubMediaUrl] = useState('');
+  const [pubAttachmentUrl, setPubAttachmentUrl] = useState('');
+  const [pubAttachmentName, setPubAttachmentName] = useState('');
 
   // Add Ad state
   const [showAdForm, setShowAdForm] = useState(false);
@@ -62,6 +74,9 @@ export const SuperAdminDashboard: React.FC = () => {
   const [adLocation, setAdLocation] = useState('');
   const [adDuration, setAdDuration] = useState(30);
   const [adPayment, setAdPayment] = useState(18000);
+  const [adDisplaySeconds, setAdDisplaySeconds] = useState(5);
+  const [adMediaType, setAdMediaType] = useState<'image'|'video'|'text'>('image');
+  const [adUploadUrl, setAdUploadUrl] = useState('');
   const [adImagePreset, setAdImagePreset] = useState(
     '/src/assets/images/ad_tamil_jewellery_1796042161070.jpg'
   );
@@ -105,7 +120,7 @@ export const SuperAdminDashboard: React.FC = () => {
   }, [subscribers, subQuery, subPlanFilter]);
 
   const citizenHistory = useMemo(
-    () => newsItems.filter((n) => n.source === 'citizen' && n.status !== 'pending'),
+    () => newsItems.filter((n) => n.status !== 'pending'),
     [newsItems]
   );
 
@@ -126,12 +141,16 @@ export const SuperAdminDashboard: React.FC = () => {
           ? '/src/assets/images/hero_chennai_metro_news_1796042160793.jpg'
           : undefined,
       mediaDataUrl: pubMediaUrl || undefined,
+      attachmentDataUrl: pubAttachmentUrl || undefined,
+      attachmentName: pubAttachmentName || undefined,
     });
     setPubTitleTa('');
     setPubTitleEn('');
     setPubSummary('');
     setPubBody('');
     setPubMediaUrl('');
+    setPubAttachmentUrl('');
+    setPubAttachmentName('');
     showToast(
       lang === 'ta'
         ? 'அதிகாரப்பூர்வ செய்தி நேரடி ஃபீடில் வெளியிடப்பட்டது!'
@@ -156,7 +175,9 @@ export const SuperAdminDashboard: React.FC = () => {
       offerEn: adOfferTa.trim() || 'Special Tamil Nadu Reader Offer',
       contactPhone: adPhone.trim(),
       location: adLocation.trim() || 'Tamil Nadu',
-      imageUrl: adImagePreset,
+      imageUrl: adUploadUrl || adImagePreset,
+      mediaType: adMediaType,
+      displaySeconds: Number(adDisplaySeconds) || 5,
       durationDays: Number(adDuration) || 15,
       startDate: start,
       endDate: end,
@@ -170,6 +191,7 @@ export const SuperAdminDashboard: React.FC = () => {
     setAdOfferTa('');
     setAdPhone('+91 ');
     setAdLocation('');
+    setAdUploadUrl('');
     setShowAdForm(false);
   };
 
@@ -183,8 +205,10 @@ export const SuperAdminDashboard: React.FC = () => {
       count: stats.pendingCount,
     },
     { id: 'publish', icon: PenTool, labelTa: 'அட்மின் செய்தி வெளியீடு', labelEn: 'Publish Official News' },
+    { id: 'published', icon: Newspaper, labelTa: 'வெளியிடப்பட்ட செய்திகள்', labelEn: 'Published News', count: stats.publishedCount },
     { id: 'ads', icon: Megaphone, labelTa: 'விளம்பரங்கள் & கேரசல்', labelEn: 'Ads & Carousel' },
     { id: 'subscribers', icon: Users, labelTa: 'சந்தாதாரர் & கட்டணம்', labelEn: 'Subscribers & Payments' },
+    { id: 'reporters', icon: Users, labelTa: 'ரிப்போர்டர் விண்ணப்பங்கள்', labelEn: 'Reporter Enquiries', count: reporterEnquiries.filter(e=>e.status==='Pending').length },
   ];
 
   return (
@@ -422,6 +446,15 @@ export const SuperAdminDashboard: React.FC = () => {
                   </p>
                 </div>
 
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-xl border border-stone-200 bg-[#F4F0E8] p-3">
+                  <label className="text-xs font-semibold text-stone-700">Default customer news reward (₹)
+                    <input type="number" min="0" value={customerNewsRate} onChange={e=>setCustomerNewsRate(Number(e.target.value))} className="mt-1 w-full rounded-lg border border-stone-300 bg-white p-2 text-sm"/>
+                  </label>
+                  <label className="text-xs font-semibold text-stone-700">Default reporter news reward (₹)
+                    <input type="number" min="0" value={reporterNewsRate} onChange={e=>setReporterNewsRate(Number(e.target.value))} className="mt-1 w-full rounded-lg border border-stone-300 bg-white p-2 text-sm"/>
+                  </label>
+                  <p className="sm:col-span-2 text-[11px] text-stone-500">Set the default reward for each contributor type. Super Admin can override the amount for an individual story before publishing.</p>
+                </div>
                 {pendingCitizenNews.length === 0 ? (
                   <div className="p-8 border border-stone-200 rounded-xl text-center bg-[#FBF9F5] space-y-2">
                     <p className="font-serif text-lg font-medium text-stone-800">
@@ -498,6 +531,11 @@ export const SuperAdminDashboard: React.FC = () => {
                                 )}
                               </div>
                             )}
+                            {item.attachmentDataUrl && (
+                              <a href={item.attachmentDataUrl} download={item.attachmentName || 'news-attachment'} className="block text-xs text-[#9A3412] underline break-all">
+                                📎 {item.attachmentName || 'Download attachment'}
+                              </a>
+                            )}
 
                             <input
                               type="text"
@@ -516,6 +554,10 @@ export const SuperAdminDashboard: React.FC = () => {
                               className="w-full px-3 py-2 text-xs bg-white border border-stone-300 rounded-lg"
                             />
 
+                            <label className="block text-xs font-medium text-stone-700 mb-2">
+                              {lang === 'ta' ? 'வெளியீட்டுக்கான பரிசுத் தொகை (₹)' : 'Reward amount on publish (₹)'}
+                              <input type="number" min="0" value={rewardAmounts[item.id] ?? String(item.source === 'reporter' ? reporterNewsRate : customerNewsRate)} onChange={e=>setRewardAmounts(v=>({...v,[item.id]:e.target.value}))} placeholder="0" className="mt-1 w-full px-3 py-2 border border-stone-300 rounded-lg text-sm"/>
+                            </label>
                             <div className="flex items-center gap-2">
                               <button
                                 type="button"
@@ -523,7 +565,8 @@ export const SuperAdminDashboard: React.FC = () => {
                                   approveNews(
                                     item.id,
                                     lang === 'ta' ? editTitles[item.id] : undefined,
-                                    lang === 'en' ? editTitles[item.id] : undefined
+                                    lang === 'en' ? editTitles[item.id] : undefined,
+                                    Number(rewardAmounts[item.id] ?? (item.source === 'reporter' ? reporterNewsRate : customerNewsRate))
                                   )
                                 }
                                 className="flex-1 min-h-[40px] px-3 py-2 bg-emerald-700 text-white text-xs font-medium rounded-lg hover:bg-emerald-800 flex items-center justify-center gap-1.5"
@@ -568,13 +611,15 @@ export const SuperAdminDashboard: React.FC = () => {
                               · {item.district} · {item.authorName}
                             </span>
                           </div>
-                          <span
-                            className={`font-semibold ${
-                              item.status === 'published' ? 'text-emerald-700' : 'text-red-700'
-                            }`}
-                          >
-                            {item.status === 'published' ? 'Published' : 'Rejected'}
-                          </span>
+                          <div className="flex items-center gap-2">
+                            <span className={`font-semibold ${item.status === 'published' ? 'text-emerald-700' : 'text-red-700'}`}>
+                              {item.status === 'published' ? 'Published' : 'Rejected'}
+                            </span>
+                            {item.status === 'published' && <>
+                              <button type="button" onClick={()=>{const title=window.prompt('News title',item.titleEn);if(title===null)return;const summary=window.prompt('News summary',item.summaryEn);if(summary===null)return;const body=window.prompt('Full news content',item.bodyEn);if(body===null)return;updateNews(item.id,{titleEn:title,titleTa:title,summaryEn:summary,summaryTa:summary,bodyEn:body,bodyTa:body});showToast('Published news updated');}} className="rounded bg-stone-900 text-white px-2 py-1 text-xs">Edit News</button>
+                            </>}
+                            {item.status === 'rejected' && <span className="text-red-600">{item.rejectionReason}</span>}
+                          </div>
                         </div>
                       ))}
                     </div>
@@ -700,19 +745,45 @@ export const SuperAdminDashboard: React.FC = () => {
                     </span>
                     <input
                       type="file"
+                      accept={pubFormat === 'photo' ? 'image/*' : pubFormat === 'audio' ? 'audio/*' : 'video/*'}
                       className="hidden"
                       onChange={(e) => {
-                        const f = e.target.files?.[0];
-                        if (!f) return;
-                        const r = new FileReader();
-                        r.onload = () => {
-                          if (typeof r.result === 'string') setPubMediaUrl(r.result);
+                        const file = e.target.files?.[0];
+                        if (!file) return;
+                        const reader = new FileReader();
+                        reader.onload = () => {
+                          if (typeof reader.result === 'string') setPubMediaUrl(reader.result);
                         };
-                        r.readAsDataURL(f);
+                        reader.readAsDataURL(file);
                       }}
                     />
                   </label>
                 )}
+
+                <div className="rounded-xl border border-stone-200 bg-[#FBF9F5] p-4 space-y-2">
+                  <div>
+                    <p className="text-sm font-semibold text-stone-900">Additional Attachment</p>
+                    <p className="text-xs text-stone-500">Attach PDF, Word, image, audio, video, or any supporting document separately from the main news format.</p>
+                  </div>
+                  <label className="flex items-center gap-2 p-3 border border-dashed border-stone-300 rounded-lg cursor-pointer bg-white hover:border-[#9A3412]">
+                    <Upload className="w-4 h-4 text-stone-600" />
+                    <span className="text-xs text-stone-700">{pubAttachmentName || 'Choose attachment file'}</span>
+                    <input type="file" accept="*/*" className="hidden" onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      setPubAttachmentName(file.name);
+                      const reader = new FileReader();
+                      reader.onload = () => { if (typeof reader.result === 'string') setPubAttachmentUrl(reader.result); };
+                      reader.readAsDataURL(file);
+                    }} />
+                  </label>
+                  {pubAttachmentUrl && (
+                    <div className="flex items-center justify-between gap-3 rounded-lg bg-white border border-stone-200 p-2">
+                      <span className="text-xs text-stone-700 truncate">{pubAttachmentName}</span>
+                      <button type="button" onClick={() => { setPubAttachmentUrl(''); setPubAttachmentName(''); }} className="text-xs text-red-600 shrink-0">Remove</button>
+                    </div>
+                  )}
+                </div>
 
                 <button
                   type="submit"
@@ -721,6 +792,36 @@ export const SuperAdminDashboard: React.FC = () => {
                   {lang === 'ta' ? 'இப்போதே வெளியிடுக' : 'Publish to Live Feed'}
                 </button>
               </form>
+            )}
+
+            {/* PUBLISHED NEWS: shared live feed */}
+            {tab === 'published' && (
+              <section className="space-y-4">
+                <div>
+                  <h2 className="font-serif text-xl font-semibold text-stone-900">{lang === 'ta' ? 'வெளியிடப்பட்ட செய்திகள்' : 'Published News'}</h2>
+                  <p className="text-xs text-stone-600 mt-1">{lang === 'ta' ? 'மொபைல் ஆப், வெப்சைட் மற்றும் Super Admin-ல் ஒரே shared news list.' : 'All live stories shared by the mobile app, website and Super Admin.'}</p>
+                </div>
+                {publishedNews.length === 0 ? <p className="p-6 text-center text-sm text-stone-500 border rounded-xl">No published news yet.</p> : (
+                  <div className="space-y-3">
+                    {publishedNews.map((item) => (
+                      <article key={item.id} className="border border-stone-200 rounded-xl p-4 bg-white space-y-2">
+                        <div className="flex flex-wrap justify-between gap-2 text-xs text-stone-500">
+                          <span>{item.district} · {item.format.toUpperCase()} · {item.dateLabel}</span>
+                          <span className="text-emerald-700 font-semibold">PUBLISHED</span>
+                        </div>
+                        <h3 className="font-semibold text-stone-900">{lang === 'ta' ? item.titleTa : item.titleEn}</h3>
+                        <p className="text-sm text-stone-600 whitespace-pre-line">{lang === 'ta' ? item.bodyTa : item.bodyEn}</p>
+                        {item.mediaDataUrl && (
+                          item.format === 'audio' ? <audio controls src={item.mediaDataUrl} className="w-full" /> :
+                          item.format === 'video' ? <video controls src={item.mediaDataUrl} className="w-full max-h-64 rounded-lg" /> :
+                          <img src={item.mediaDataUrl} alt={item.titleEn} className="max-h-56 rounded-lg object-contain" />
+                        )}
+                        {item.attachmentDataUrl && <a href={item.attachmentDataUrl} download={item.attachmentName || 'news-attachment'} className="inline-flex items-center gap-2 text-xs font-medium text-[#9A3412] underline">📎 {item.attachmentName || 'Download attachment'}</a>}
+                      </article>
+                    ))}
+                  </div>
+                )}
+              </section>
             )}
 
             {/* TAB 4: ADVERTISEMENTS & CAROUSEL REVENUE */}
@@ -775,7 +876,7 @@ export const SuperAdminDashboard: React.FC = () => {
                         <option value="Hotel & Food">Hotel & Food</option>
                         <option value="Bakery">Bakery</option>
                         <option value="Textiles">Textiles</option>
-                        <option value="Local Retail">Local Retail</option>
+                        <option value="Local Retail">Local Retail</option>\n                        <option value="Education">Education</option><option value="Healthcare">Healthcare</option><option value="Automobile">Automobile</option><option value="Real Estate">Real Estate</option><option value="Other">Other</option>
                       </select>
                       <input
                         type="text"
@@ -843,6 +944,17 @@ export const SuperAdminDashboard: React.FC = () => {
                         </option>
                       </select>
                     </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      <select value={adMediaType} onChange={e=>setAdMediaType(e.target.value as 'image'|'video'|'text')} className="min-h-[40px] px-3 text-sm bg-white border border-stone-300 rounded-lg">
+                        <option value="image">Image Ad</option><option value="video">Video Ad</option><option value="text">Text Ad</option>
+                      </select>
+                      <label className="text-xs text-stone-600">Display seconds
+                        <input type="number" min="1" max="120" value={adDisplaySeconds} onChange={e=>setAdDisplaySeconds(Number(e.target.value))} className="mt-1 w-full min-h-[40px] px-3 border rounded-lg text-sm"/>
+                      </label>
+                      <label className="text-xs text-stone-600">Upload creative
+                        <input type="file" accept="image/*,video/*" onChange={e=>{const f=e.target.files?.[0];if(!f)return;const reader=new FileReader();reader.onload=()=>setAdUploadUrl(typeof reader.result==='string'?reader.result:'');reader.readAsDataURL(f);}} className="mt-1 w-full text-xs"/>
+                      </label>
+                    </div>
                     <div className="flex justify-end gap-2">
                       <button
                         type="button"
@@ -868,7 +980,7 @@ export const SuperAdminDashboard: React.FC = () => {
                         <tr>
                           <th className="py-3 px-4 font-semibold">Sponsor & Location</th>
                           <th className="py-3 px-4 font-semibold">Category</th>
-                          <th className="py-3 px-4 font-semibold">Duration (Days)</th>
+                          <th className="py-3 px-4 font-semibold">Duration / Display</th>
                           <th className="py-3 px-4 font-semibold text-right">Paid (₹)</th>
                           <th className="py-3 px-4 font-semibold text-right">Clicks</th>
                           <th className="py-3 px-4 font-semibold text-right">Carousel</th>
@@ -887,7 +999,7 @@ export const SuperAdminDashboard: React.FC = () => {
                               {ad.category}
                             </td>
                             <td className="py-3 px-4 text-xs font-mono tabular-nums text-stone-700 whitespace-nowrap">
-                              {ad.durationDays} days ({ad.startDate} → {ad.endDate})
+                              {ad.durationDays} days · {ad.displaySeconds || 5}s · {ad.mediaType || 'image'}
                             </td>
                             <td className="py-3 px-4 text-right font-mono tabular-nums font-semibold text-stone-900 whitespace-nowrap">
                               ₹{ad.paymentAmount.toLocaleString('en-IN')}
@@ -896,6 +1008,18 @@ export const SuperAdminDashboard: React.FC = () => {
                               {ad.clicks}
                             </td>
                             <td className="py-3 px-4 text-right whitespace-nowrap">
+                              <button type="button" onClick={()=>{
+                                const nextSponsor=window.prompt('Business name',ad.sponsorName); if(nextSponsor===null)return;
+                                const nextTitle=window.prompt('Advertisement title',ad.titleEn); if(nextTitle===null)return;
+                                const nextOffer=window.prompt('Offer details',ad.offerEn); if(nextOffer===null)return;
+                                const nextCity=window.prompt('City / Location',ad.location); if(nextCity===null)return;
+                                const nextPhone=window.prompt('Contact phone',ad.contactPhone); if(nextPhone===null)return;
+                                const nextDays=window.prompt('Campaign duration in days',String(ad.durationDays)); if(nextDays===null)return;
+                                const nextAmount=window.prompt('Advertisement price (₹)',String(ad.paymentAmount)); if(nextAmount===null)return;
+                                const nextSeconds=window.prompt('Display duration in seconds',String(ad.displaySeconds || 5)); if(nextSeconds===null)return;
+                                updateAdvertisement(ad.id,{sponsorName:nextSponsor,titleEn:nextTitle,titleTa:nextTitle,offerEn:nextOffer,offerTa:nextOffer,location:nextCity,contactPhone:nextPhone,durationDays:Math.max(1,Number(nextDays)||ad.durationDays),paymentAmount:Number(nextAmount)||ad.paymentAmount,displaySeconds:Math.max(1,Number(nextSeconds)||5)});
+                                showToast('Advertisement updated');
+                              }} className="min-h-[32px] px-3 py-1 text-xs border rounded-md mr-2">Edit</button>
                               <button
                                 type="button"
                                 onClick={() => toggleAdCarousel(ad.id)}
@@ -918,7 +1042,26 @@ export const SuperAdminDashboard: React.FC = () => {
             )}
 
             {/* TAB 5: SUBSCRIBERS & PAYMENT DETAILS */}
-            {tab === 'subscribers' && (
+             {tab === 'reporters' && (
+              <section className="space-y-4">
+                <h2 className="font-serif text-xl font-semibold text-stone-900">Reporter Enquiries & Verification</h2>
+                {reporterEnquiries.length === 0 ? <p className="rounded-xl border p-6 text-sm text-stone-500">No reporter applications yet.</p> : reporterEnquiries.map(enq=>(
+                  <article key={enq.id} className="rounded-xl border border-stone-200 bg-white p-4 space-y-3">
+                    <div className="flex flex-wrap justify-between gap-2"><b>{enq.name}</b><span className="text-xs rounded-full bg-amber-50 px-2 py-1">{enq.status}</span></div>
+                    <p className="text-xs text-stone-600">{enq.email} · {enq.phone} · {enq.city}</p>
+                    <p className="text-sm">{enq.reason}</p>
+                    <label className="block text-xs">Documents required<input value={requestedDocs[enq.id] ?? enq.requestedDocuments ?? ''} onChange={e=>setRequestedDocs(v=>({...v,[enq.id]:e.target.value}))} placeholder="ID proof, address proof, sample articles..." className="mt-1 w-full border rounded-lg p-2"/></label>
+                    <div className="flex flex-wrap gap-2">
+                      <button type="button" onClick={()=>updateReporterEnquiry(enq.id,{status:'Documents Required',requestedDocuments:requestedDocs[enq.id] || 'Please upload the requested documents'})} className="rounded-lg border px-3 py-2 text-xs">Request documents</button>
+                      <button type="button" onClick={()=>updateReporterEnquiry(enq.id,{status:'Approved'})} className="rounded-lg bg-emerald-700 text-white px-3 py-2 text-xs">Verify & approve reporter</button>
+                      <button type="button" onClick={()=>updateReporterEnquiry(enq.id,{status:'Rejected',rejectionReason:'Application did not meet verification requirements'})} className="rounded-lg border border-red-300 text-red-700 px-3 py-2 text-xs">Reject</button>
+                    </div>
+                  </article>
+                ))}
+              </section>
+            )}
+
+{tab === 'subscribers' && (
               <div className="space-y-5">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div>

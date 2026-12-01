@@ -5,11 +5,12 @@ interface MonitorFrameProps {
   url: string;
   label: string;
   children: React.ReactNode;
+  wide?: boolean;
 }
 
-export const MonitorFrame: React.FC<MonitorFrameProps> = ({ url, label, children }) => {
+export const MonitorFrame: React.FC<MonitorFrameProps> = ({ url, label, children, wide = false }) => {
   return (
-    <div className="w-full max-w-[1380px] mx-auto px-2 sm:px-6 pt-4 pb-8">
+    <div className={`w-full ${wide ? 'max-w-[1600px] px-1 sm:px-4 pt-3' : 'max-w-[1380px] px-2 sm:px-6 pt-4'} mx-auto pb-8`}>
       {/* Screen Outer Bezel */}
       <div className="rounded-2xl bg-stone-900 p-2 sm:p-3.5 shadow-2xl border border-stone-800">
         {/* Top Camera Indicator */}
@@ -44,7 +45,7 @@ export const MonitorFrame: React.FC<MonitorFrameProps> = ({ url, label, children
           </div>
 
           {/* Monitor Screen Content */}
-          <div className="bg-[#FBF9F5] text-stone-900 min-h-[680px]">
+          <div className={`bg-[#FBF9F5] text-stone-900 min-w-0 ${wide ? 'min-h-[820px]' : 'min-h-[680px]'}`}>
             {children}
           </div>
         </div>

@@ -8,6 +8,7 @@ import { NewsFeedView } from './components/NewsFeedView';
 import { CitizenSubmitView } from './components/CitizenSubmitView';
 import { SubscriptionPlansView } from './components/SubscriptionPlansView';
 import { MobileSuperAppView } from './components/MobileSuperAppView';
+import { WebsiteCustomerApp } from './components/WebsiteCustomerApp';
 import { SuperAdminDashboard } from './components/SuperAdminDashboard';
 import { NewsReaderModal } from './components/NewsReaderModal';
 import { AuthModal } from './components/AuthModal';
@@ -321,111 +322,23 @@ const AppShell: React.FC = () => {
   toastMessage,
   setView,
   websiteSubView,
+  setWebsiteSubView,
 } = useNewsApp();
-  const [customerFrameMode, setCustomerFrameMode] = useState<'monitor' | 'dual'>('monitor');
 
-  const isCustomerWebView =
-  view === 'website' ||
-  view === 'feed' ||
-  view === 'submit' ||
-  view === 'plans';
-
-const activeWebsiteView =
-  view === 'website' ? websiteSubView : view;
-
-  const customerUrl =
-    activeWebsiteView === 'feed'
-      ? 'https://nammaooru.in/tamilnadu-news'
-      : activeWebsiteView === 'submit'
-      ? 'https://nammaooru.in/citizen-report'
-      : 'https://nammaooru.in/subscription-plans';
-
+  const isCustomerWebView = view === 'website';
   return (
     <div className="min-h-screen flex flex-col bg-[#EDE8DF] text-stone-900">
       <TopBar />
 
-      {/* Customer Frame Switcher Bar (Website Monitor Frame / Mobile Frame / Both Side-by-Side) */}
-      {isCustomerWebView && (
-        <div className="max-w-[1380px] w-full mx-auto px-4 sm:px-6 pt-4 flex flex-wrap items-center justify-between gap-3">
-          <p className="text-xs font-medium text-stone-600">
-            {lang === 'ta'
-              ? 'கஸ்டமர் ஆப் காட்சி: வெப்சைட் (மானிட்டர் ஃபிரேம்) & மொபைல் ஆப் (மொபைல் ஃபிரேம்)'
-              : 'Customer App Presentation: Website Monitor Frame & Mobile Phone Frame'}
-          </p>
-          <div className="flex items-center p-1 bg-[#FBF9F5] border border-stone-300 rounded-lg gap-1">
-            <button
-              type="button"
-              onClick={() => setCustomerFrameMode('monitor')}
-              className={`min-h-[34px] px-3 py-1 text-xs font-medium rounded-md inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 ${
-                customerFrameMode === 'monitor'
-                  ? 'bg-stone-900 text-white'
-                  : 'text-stone-700 hover:bg-stone-100'
-              }`}
-            >
-              <Monitor className="w-3.5 h-3.5" />
-              <span>{lang === 'ta' ? 'வெப்சைட் மானிட்டர்' : 'Website Monitor'}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setView('mobile')}
-              className="min-h-[34px] px-3 py-1 text-xs font-medium rounded-md inline-flex items-center gap-1.5 text-stone-700 hover:bg-stone-100 transition-colors whitespace-nowrap shrink-0"
-            >
-              <Smartphone className="w-3.5 h-3.5" />
-              <span>{lang === 'ta' ? 'மொபைல் ஃபிரேம்' : 'Mobile Frame'}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setCustomerFrameMode('dual')}
-              className={`hidden xl:inline-flex min-h-[34px] px-3 py-1 text-xs font-medium rounded-md items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 ${
-                customerFrameMode === 'dual'
-                  ? 'bg-[#9A3412] text-white'
-                  : 'text-stone-700 hover:bg-stone-100'
-              }`}
-            >
-              <Columns2 className="w-3.5 h-3.5" />
-              <span>{lang === 'ta' ? 'இரண்டும் சேர்த்து' : 'Monitor + Mobile'}</span>
-            </button>
-          </div>
-        </div>
-      )}
-
       <div className="flex-1">
-        {/* Customer App in Monitor Frame (or Side-by-Side Monitor + Mobile Frame) */}
-        {isCustomerWebView && customerFrameMode === 'monitor' && (
+        {isCustomerWebView && (
           <MonitorFrame
-            url={customerUrl}
-            label={
-              lang === 'ta'
-                ? 'கஸ்டமர் வெப்சைட் · Website Monitor Frame'
-                : 'Customer Website · Website Monitor Frame'
-            }
+            url="https://www.nammaoorunews.in"
+            label={lang === 'ta' ? 'நம்ம ஊரு செய்திகள் · Website' : 'Namma Ooru News · Full Website'}
+            wide
           >
-            {activeWebsiteView === 'feed' && <NewsFeedView />}
-            {activeWebsiteView === 'submit' && <CitizenSubmitView />}
-            {activeWebsiteView === 'plans' && <SubscriptionPlansView />}
+            <WebsiteCustomerApp />
           </MonitorFrame>
-        )}
-
-        {isCustomerWebView && customerFrameMode === 'dual' && (
-          <div className="max-w-[1440px] mx-auto px-4 sm:px-6 pt-4 pb-10 grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
-            <div className="xl:col-span-8">
-              <MonitorFrame
-                url={customerUrl}
-                label={
-                  lang === 'ta'
-                    ? 'கஸ்டமர் வெப்சைட் · Monitor Frame'
-                    : 'Customer Website · Monitor Frame'
-                }
-              >
-                {activeWebsiteView === 'feed' && <NewsFeedView />}
-                {activeWebsiteView === 'submit' && <CitizenSubmitView />}
-                {activeWebsiteView === 'plans' && <SubscriptionPlansView />}
-              </MonitorFrame>
-            </div>
-            <div className="xl:col-span-4 pt-4">
-              <CompactMobileCustomerApp />
-            </div>
-          </div>
         )}
 
         {/* Customer Mobile App Dedicated Mobile Frame View */}
@@ -457,7 +370,7 @@ const activeWebsiteView =
           <div className="flex flex-wrap items-center gap-5">
             <button
               type="button"
-              onClick={() => setView('feed')}
+              onClick={() => setView('website')}
               className="hover:text-[#9A3412] transition-colors"
             >
               {lang === 'ta' ? 'செய்திகள் (Monitor)' : 'News Feed (Monitor)'}
@@ -471,7 +384,7 @@ const activeWebsiteView =
             </button>
             <button
               type="button"
-              onClick={() => setView('plans')}
+              onClick={() => { setView('website'); setWebsiteSubView('plans'); }}
               className="hover:text-[#9A3412] transition-colors"
             >
               {lang === 'ta' ? 'சந்தா திட்டங்கள்' : 'Plans'}
