@@ -3,6 +3,7 @@ import newsLogo from './assets/images/logo.png';
 import { Monitor, Smartphone, Columns2 } from 'lucide-react';
 import { NewsAppProvider, useNewsApp } from './context/NewsAppContext';
 import { TopBar } from './components/TopBar';
+import { SponsorCarousel } from './components/SponsorCarousel';
 import { NewsFeedView } from './components/NewsFeedView';
 import { CitizenSubmitView } from './components/CitizenSubmitView';
 import { SubscriptionPlansView } from './components/SubscriptionPlansView';
@@ -11,14 +12,13 @@ import { SuperAdminDashboard } from './components/SuperAdminDashboard';
 import { NewsReaderModal } from './components/NewsReaderModal';
 import { AuthModal } from './components/AuthModal';
 import { MonitorFrame, MobileFrame } from './components/DeviceFrames';
-import { Volume2, Film, Lock, ChevronLeft, ChevronRight, Newspaper, PenSquare, CreditCard, Check } from 'lucide-react';
+import { Volume2, Film, Lock, Newspaper, PenSquare, CreditCard, Check, UserRound } from 'lucide-react';
 import { DISTRICTS, SUBSCRIPTION_PLANS } from './data/seedData';
 import { District, NewsFormat } from './types/news';
 
 const CompactMobileCustomerApp: React.FC = () => {
   const {
     publishedNews,
-    activeCarouselAds,
     lang,
     setLang,
     currentUser,
@@ -33,14 +33,12 @@ const CompactMobileCustomerApp: React.FC = () => {
   } = useNewsApp();
 
   const [tab, setTab] = useState<'feed' | 'media' | 'upload' | 'plans'>('feed');
-  const [adIdx, setAdIdx] = useState(0);
   const [mDistrict, setMDistrict] = useState<Exclude<District, 'All'>>('Chennai');
   const [mFormat, setMFormat] = useState<NewsFormat>('text');
   const [mTitle, setMTitle] = useState('');
   const [mBody, setMBody] = useState('');
 
   const mediaStories = publishedNews.filter((n) => n.format === 'audio' || n.format === 'video');
-  const activeAd = activeCarouselAds[adIdx % Math.max(1, activeCarouselAds.length)];
 
   const handleMobileSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -101,7 +99,10 @@ const CompactMobileCustomerApp: React.FC = () => {
             onClick={() => setAuthModalOpen(true)}
             className="px-2.5 py-1 text-[11px] font-medium bg-stone-900 text-white rounded-md"
           >
-            {currentUser ? currentUser.planTier.toUpperCase() : 'Join'}
+            <UserRound className="mr-1 inline h-3.5 w-3.5" />
+            {currentUser
+              ? (lang === 'ta' ? 'என் சுயவிவரம்' : 'Profile')
+              : (lang === 'ta' ? 'உள்நுழை' : 'Join')}
           </button>
         </div>
       </div>
@@ -126,45 +127,8 @@ const CompactMobileCustomerApp: React.FC = () => {
               </div>
             )}
 
-            {activeAd && (
-              <div className="bg-[#F4F0E8] border border-stone-200 rounded-2xl overflow-hidden">
-                <div className="px-3 py-1.5 border-b border-stone-200 flex items-center justify-between text-[11px] text-stone-500">
-                  <span>{activeAd.category} · Sponsor</span>
-                  <div className="flex items-center gap-1">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setAdIdx((p) => (p - 1 + activeCarouselAds.length) % activeCarouselAds.length)
-                      }
-                      aria-label="Prev ad"
-                      className="p-1 hover:text-stone-900"
-                    >
-                      <ChevronLeft className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setAdIdx((p) => (p + 1) % activeCarouselAds.length)}
-                      aria-label="Next ad"
-                      className="p-1 hover:text-stone-900"
-                    >
-                      <ChevronRight className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                </div>
-                <img
-                  src={activeAd.imageUrl}
-                  alt={activeAd.sponsorName}
-                  referrerPolicy="no-referrer"
-                  className="w-full h-28 object-cover"
-                />
-                <div className="p-3">
-                  <p className="text-[11px] text-stone-500 truncate">{activeAd.sponsorName}</p>
-                  <p className="font-serif text-sm font-semibold text-stone-900 mt-0.5 line-clamp-2">
-                    {lang === 'ta' ? activeAd.titleTa : activeAd.titleEn}
-                  </p>
-                </div>
-              </div>
-            )}
+            {/* Shared sponsor carousel used in website and mobile previews */}
+            <SponsorCarousel compact />
 
             <div className="space-y-3">
               {publishedNews.map((item) => {

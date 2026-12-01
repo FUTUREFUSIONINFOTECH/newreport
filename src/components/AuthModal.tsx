@@ -107,52 +107,82 @@ export const AuthModal: React.FC = () => {
         <div className="p-6 overflow-y-auto space-y-5">
           {activeTab === 'account' && currentUser && (
             <div className="space-y-4">
-              <div className="p-4 bg-[#F4F0E8] border border-stone-200 rounded-lg space-y-2">
-                <p className="text-xs text-stone-500">
-                  {currentUser.district} <span aria-hidden="true">·</span>{' '}
-                  {currentUser.status}
-                </p>
-                <p className="font-serif text-lg font-semibold text-stone-900">
-                  {currentUser.name}
-                </p>
-                <p className="text-sm text-stone-700 font-mono tabular-nums">
-                  {currentUser.phone} · {currentUser.email}
-                </p>
-                <div className="pt-2 border-t border-stone-200 flex items-center justify-between text-sm">
-                  <span className="text-stone-600">
-                    {lang === 'ta' ? 'தற்போதைய திட்டம்' : 'Current Plan'}
-                  </span>
-                  <span className="font-semibold text-[#9A3412]">
-                    {SUBSCRIPTION_PLANS.find((p) => p.id === currentUser.planTier)?.[
-                      lang === 'ta' ? 'nameTa' : 'nameEn'
-                    ]}
-                  </span>
+              <div className="rounded-2xl border border-stone-200 bg-[#F4F0E8] p-5">
+                <div className="flex items-center gap-4">
+                  <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-stone-900 text-2xl font-bold text-white">
+                    {currentUser.name?.charAt(0)?.toUpperCase() || 'U'}
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-[10px] font-bold tracking-widest text-stone-500">
+                      CUSTOMER PROFILE
+                    </p>
+                    <h4 className="mt-1 break-words font-serif text-xl font-bold text-stone-900">
+                      {currentUser.name}
+                    </h4>
+                    <p className="mt-1 text-xs text-stone-600">{currentUser.status}</p>
+                  </div>
+                </div>
+
+                <div className="mt-5 space-y-4 border-t border-stone-200 pt-4">
+                  <div>
+                    <p className="text-xs text-stone-500">
+                      {lang === 'ta' ? 'மொபைல் எண்' : 'Mobile Number'}
+                    </p>
+                    <p className="mt-1 break-words text-sm font-semibold text-stone-900">
+                      {currentUser.phone}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-stone-500">
+                      {lang === 'ta' ? 'மின்னஞ்சல் முகவரி' : 'Email Address'}
+                    </p>
+                    <p className="mt-1 break-all text-sm font-semibold text-stone-900">
+                      {currentUser.email}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-stone-500">
+                      {lang === 'ta' ? 'மாவட்டம்' : 'District'}
+                    </p>
+                    <p className="mt-1 text-sm font-semibold text-stone-900">
+                      {currentUser.district}
+                    </p>
+                  </div>
+                  <div className="rounded-xl border border-stone-200 bg-white p-4">
+                    <p className="text-xs text-stone-500">
+                      {lang === 'ta' ? 'தற்போதைய சந்தா திட்டம்' : 'Current Subscription Plan'}
+                    </p>
+                    <p className="mt-1 text-lg font-bold text-[#9A3412]">
+                      {SUBSCRIPTION_PLANS.find((p) => p.id === currentUser.planTier)?.[
+                        lang === 'ta' ? 'nameTa' : 'nameEn'
+                      ] || currentUser.planTier}
+                    </p>
+                  </div>
                 </div>
               </div>
 
-              <div className="flex flex-wrap gap-3">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setAuthModalOpen(false);
-                    openPlansView();
-                  }}
-                  className="flex-1 min-h-[44px] px-4 py-2 text-sm font-medium bg-[#9A3412] text-white rounded-lg hover:bg-[#7C2D12] transition-colors"
-                >
-                  {lang === 'ta' ? 'திட்டத்தை மேம்படுத்துக' : 'Manage / Upgrade Plan'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    signOut();
-                    setMode('register');
-                  }}
-                  className="min-h-[44px] px-4 py-2 text-sm font-medium border border-stone-300 text-stone-700 rounded-lg hover:bg-stone-100 flex items-center gap-2"
-                >
-                  <LogOut className="w-4 h-4" />
-                  <span>{lang === 'ta' ? 'வெளியேறு' : 'Sign Out'}</span>
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setAuthModalOpen(false);
+                  openPlansView();
+                }}
+                className="min-h-[46px] w-full rounded-xl bg-[#9A3412] px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#7C2D12]"
+              >
+                {lang === 'ta' ? 'சந்தா திட்டத்தை நிர்வகிக்க / மேம்படுத்த' : 'Manage / Upgrade Subscription'}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  signOut();
+                  setMode('register');
+                }}
+                className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-stone-300 px-4 py-3 text-sm font-medium text-stone-700 transition-colors hover:bg-stone-100"
+              >
+                <LogOut className="h-4 w-4" />
+                <span>{lang === 'ta' ? 'வெளியேறு' : 'Sign Out'}</span>
+              </button>
             </div>
           )}
 
