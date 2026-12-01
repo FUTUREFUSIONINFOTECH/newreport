@@ -117,7 +117,7 @@ export const MobileSuperAppView: React.FC = () => {
         ? 'மொபைல் ஆப் வழியாக செய்தி அட்மினுக்கு அனுப்பப்பட்டது!'
         : 'Submitted from Mobile App to Super Admin Queue!'
     );
-    setTab('feed');
+    setTab('myNews');
   };
 
   return (
@@ -297,71 +297,40 @@ export const MobileSuperAppView: React.FC = () => {
               )}
 
               {tab === 'upload' && (
-                <form onSubmit={handleMobileSubmit} className="space-y-3">
-                  <h2 className="font-serif text-lg font-bold text-stone-900">
-                    {lang === 'ta' ? 'செய்தி அனுப்பவும்' : 'Report Local News'}
-                  </h2>
-                  <p className="text-xs text-stone-600 bg-[#F4F0E8] p-3 rounded-xl border border-stone-200">
-                    {lang === 'ta'
-                      ? 'அட்மின் பரிசீலித்து அனுமதித்த பிறகே இது செய்தி ஃபீடில் வெளியாகும்.'
-                      : 'Routed to Super Admin review before going live.'}
-                  </p>
-                  <select
-                    value={mDistrict}
-                    onChange={(e) => setMDistrict(e.target.value as Exclude<District, 'All'>)}
-                    className="w-full min-h-[44px] px-3 text-sm bg-white border border-stone-300 rounded-xl"
-                  >
-                    {DISTRICTS.filter((d) => d.id !== 'All').map((d) => (
-                      <option key={d.id} value={d.id}>
-                        {lang === 'ta' ? d.labelTa : d.labelEn}
-                      </option>
-                    ))}
-                  </select>
-                  <div className="grid grid-cols-4 gap-1 bg-[#F4F0E8] p-1 rounded-xl">
-                    {(['text', 'photo', 'audio', 'video'] as const).map((fmt) => (
-                      <button
-                        key={fmt}
-                        type="button"
-                        onClick={() => setMFormat(fmt)}
-                        className={`py-2 text-xs font-medium rounded-lg capitalize ${
-                          mFormat === fmt ? 'bg-stone-900 text-white' : 'text-stone-700'
-                        }`}
-                      >
-                        {fmt}
-                      </button>
-                    ))}
+                <section className="space-y-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <div>
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-[#9A3412]">Citizen Reporter</p>
+                      <h2 className="mt-1 font-serif text-lg font-bold text-stone-900">{lang === 'ta' ? 'புதிய செய்தி பதிவு' : 'Submit a News Story'}</h2>
+                    </div>
+                    <button type="button" onClick={() => setTab('myNews')} className="rounded-lg border border-stone-200 bg-white px-3 py-2 text-[11px] font-semibold text-stone-700">{lang === 'ta' ? 'என் செய்திகள்' : 'My News'}</button>
                   </div>
-                  <input
-                    type="text"
-                    required
-                    value={mTitle}
-                    onChange={(e) => setMTitle(e.target.value)}
-                    placeholder={lang === 'ta' ? 'செய்தித் தலைப்பு' : 'Headline'}
-                    className="w-full min-h-[44px] px-3 text-sm bg-white border border-stone-300 rounded-xl"
-                  />
-                  <textarea
-                    rows={4}
-                    required
-                    value={mBody}
-                    onChange={(e) => setMBody(e.target.value)}
-                    placeholder={lang === 'ta' ? 'நடந்த விவரம்...' : 'What happened?'}
-                    className="w-full p-3 text-sm bg-white border border-stone-300 rounded-xl"
-                  />
-                  <label className="block text-xs text-stone-700 space-y-1">
-                    <span>{lang === 'ta' ? 'படம் / ஆடியோ / வீடியோ இணைப்பு' : 'Attach image / audio / video / document'}</span>
-                    <label className="flex flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-stone-300 bg-[#FBF9F5] p-4 text-center cursor-pointer hover:border-[#9A3412]">
-                      <Upload className="w-6 h-6 text-[#9A3412]"/><span className="text-xs font-semibold text-stone-800">{lang==='ta'?'கோப்பை தேர்வு செய்யவும்':'Choose attachment'}</span><span className="text-[10px] text-stone-500">Photo · Audio · Video · PDF · DOC</span>
-                      <input type="file" accept="image/*,audio/*,video/*,.pdf,.doc,.docx" onChange={e=>{const f=e.target.files?.[0];if(!f)return;setUploadFileName(f.name);setUploadFileType(f.type||'Document');const r=new FileReader();r.onload=()=>{const data=typeof r.result==='string'?r.result:'';setMAttachment(data);setUploadPreview(f.type.startsWith('image/')?data:'');};r.readAsDataURL(f);}} className="hidden"/>
+                  <div className="rounded-xl border border-[#d6c4b8] bg-[#F4F0E8] p-3 text-xs leading-5 text-[#7c2d12]">
+                    {lang === 'ta' ? 'உங்கள் செய்தியை இங்கே பதிவு செய்யுங்கள். சூப்பர் அட்மின் சரிபார்த்து அனுமதித்த பிறகே அது பொதுச் செய்தி ஃபீடில் வெளியாகும். அதன் நிலையை My News பகுதியில் பார்க்கலாம்.' : 'Submit your local story here. It will appear in the public feed only after Super Admin review and approval. Track its status in My News.'}
+                  </div>
+                  <form onSubmit={handleMobileSubmit} className="space-y-3 rounded-2xl border border-stone-200 bg-white p-3 shadow-sm">
+                    <label className="block space-y-1"><span className="text-xs font-semibold text-stone-700">{lang === 'ta' ? 'மாவட்டம்' : 'District'}</span>
+                      <select value={mDistrict} onChange={e => setMDistrict(e.target.value as Exclude<District, 'All'>)} className="w-full min-h-[44px] rounded-xl border border-stone-300 bg-white px-3 text-sm">
+                        {DISTRICTS.filter(d => d.id !== 'All').map(d => <option key={d.id} value={d.id}>{lang === 'ta' ? d.labelTa : d.labelEn}</option>)}
+                      </select>
                     </label>
-                    {mAttachment && <div className="flex items-center gap-3 rounded-xl border border-stone-200 bg-white p-3">{uploadPreview?<img src={uploadPreview} className="w-14 h-14 rounded-lg object-cover" alt="Attachment preview"/>:<div className="w-14 h-14 rounded-lg bg-[#F4F0E8] flex items-center justify-center"><FileText className="w-6 h-6 text-[#9A3412]"/></div>}<div className="min-w-0 flex-1"><p className="text-xs font-semibold truncate">{uploadFileName}</p><p className="text-[10px] text-stone-500">{uploadFileType}</p></div><button type="button" onClick={()=>{setMAttachment('');setUploadFileName('');setUploadFileType('');setUploadPreview('');}} className="text-xs text-red-600 font-semibold">Remove</button></div>}
-                  </label>
-                  <button
-                    type="submit"
-                    className="w-full min-h-[46px] bg-stone-900 text-white text-sm font-medium rounded-xl"
-                  >
-                    {lang === 'ta' ? 'அட்மினுக்கு அனுப்புக' : 'Submit to Admin'}
-                  </button>
-                </form>
+                    <div><span className="mb-1.5 block text-xs font-semibold text-stone-700">{lang === 'ta' ? 'செய்தி வகை' : 'News format'}</span>
+                      <div className="grid grid-cols-4 gap-1 rounded-xl bg-[#F4F0E8] p-1">{(['text', 'photo', 'audio', 'video'] as const).map(fmt => <button key={fmt} type="button" onClick={() => setMFormat(fmt)} className={`rounded-lg py-2 text-[11px] font-semibold capitalize ${mFormat === fmt ? 'bg-[#9A3412] text-white shadow-sm' : 'text-stone-700'}`}>{fmt}</button>)}</div>
+                    </div>
+                    <label className="block space-y-1"><span className="text-xs font-semibold text-stone-700">{lang === 'ta' ? 'செய்தித் தலைப்பு *' : 'Headline *'}</span><input type="text" required value={mTitle} onChange={e => setMTitle(e.target.value)} placeholder={lang === 'ta' ? 'செய்தியின் தலைப்பை உள்ளிடவும்' : 'Enter news headline'} className="w-full min-h-[44px] rounded-xl border border-stone-300 px-3 text-sm"/></label>
+                    <label className="block space-y-1"><span className="text-xs font-semibold text-stone-700">{lang === 'ta' ? 'முழு செய்தி விவரம் *' : 'Full news details *'}</span><textarea rows={5} required value={mBody} onChange={e => setMBody(e.target.value)} placeholder={lang === 'ta' ? 'எங்கே, எப்போது, என்ன நடந்தது என்பதை விவரிக்கவும்...' : 'Describe what happened, where and when...'} className="w-full rounded-xl border border-stone-300 p-3 text-sm"/></label>
+                    <div className="space-y-2"><span className="block text-xs font-semibold text-stone-700">{lang === 'ta' ? 'புகைப்படம் / ஆடியோ / வீடியோ / ஆவணம் இணைக்கவும்' : 'Attach photo / audio / video / document'}</span>
+                      <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-[#c9b8aa] bg-[#FBF9F5] p-5 text-center transition hover:border-[#9A3412]">
+                        <span className="grid h-10 w-10 place-items-center rounded-full bg-[#F4F0E8]"><Upload className="h-5 w-5 text-[#9A3412]"/></span>
+                        <span className="text-xs font-bold text-stone-800">{lang === 'ta' ? 'கோப்பை தேர்வு செய்ய தட்டவும்' : 'Tap to choose a file'}</span>
+                        <span className="text-[10px] text-stone-500">JPG, PNG, MP3, MP4, PDF, DOC</span>
+                        <input type="file" accept="image/*,audio/*,video/*,.pdf,.doc,.docx" onChange={e => { const f = e.target.files?.[0]; if (!f) return; setUploadFileName(f.name); setUploadFileType(f.type || 'Document'); const reader = new FileReader(); reader.onload = () => { const data = typeof reader.result === 'string' ? reader.result : ''; setMAttachment(data); setUploadPreview(f.type.startsWith('image/') ? data : ''); }; reader.readAsDataURL(f); }} className="hidden"/>
+                      </label>
+                      {mAttachment && <div className="flex items-center gap-3 rounded-xl border border-stone-200 bg-white p-2.5">{uploadPreview ? <img src={uploadPreview} alt="Selected attachment preview" className="h-14 w-14 rounded-lg object-cover"/> : <div className="grid h-14 w-14 shrink-0 place-items-center rounded-lg bg-[#F4F0E8]"><FileText className="h-6 w-6 text-[#9A3412]"/></div>}<div className="min-w-0 flex-1"><p className="truncate text-xs font-bold text-stone-800">{uploadFileName}</p><p className="mt-1 text-[10px] text-stone-500">{uploadFileType || 'File attached'}</p></div><button type="button" onClick={() => { setMAttachment(''); setUploadFileName(''); setUploadFileType(''); setUploadPreview(''); }} className="rounded-lg px-2 py-1 text-[10px] font-bold text-red-600">{lang === 'ta' ? 'நீக்கு' : 'Remove'}</button></div>}
+                    </div>
+                    <button type="submit" disabled={!mTitle.trim() || !mBody.trim()} className="w-full min-h-[46px] rounded-xl bg-[#9A3412] px-4 text-sm font-bold text-white shadow-sm disabled:cursor-not-allowed disabled:opacity-40">{lang === 'ta' ? 'செய்தியை சமர்ப்பிக்கவும்' : 'Submit News for Review'}</button>
+                  </form>
+                </section>
               )}
 
               {tab === 'ads' && (
@@ -392,7 +361,7 @@ export const MobileSuperAppView: React.FC = () => {
               )}
               {tab === 'myNews' && (
                 <section className="space-y-3">
-                  <div><h2 className="font-serif text-lg font-bold text-stone-900">{lang==='ta'?'என் செய்திகள்':'My News'}</h2><p className="text-xs text-stone-500">{lang==='ta'?'நீங்கள் அனுப்பிய செய்திகளின் நிலை மற்றும் சரிபார்ப்பு விவரம்':'Track submitted news, review status and verification details'}</p></div>
+                  <div className="flex items-start justify-between gap-2"><div><h2 className="font-serif text-lg font-bold text-stone-900">{lang==='ta'?'என் செய்திகள்':'My News'}</h2><p className="text-xs text-stone-500">{lang==='ta'?'நீங்கள் அனுப்பிய செய்திகளின் நிலை மற்றும் சரிபார்ப்பு விவரம்':'Track submitted news, review status and verification details'}</p></div><button type="button" onClick={()=>setTab('upload')} className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-[#9A3412] px-3 py-2.5 text-[11px] font-bold text-white shadow-sm"><Upload className="h-3.5 w-3.5"/>{lang==='ta'?'செய்தி பதிவு':'Submit News'}</button></div>
                   {myNews.length===0 && <div className="rounded-2xl border border-dashed p-6 text-center text-xs text-stone-500">{lang==='ta'?'இதுவரை செய்தி எதுவும் அனுப்பவில்லை':'You have not submitted any news yet.'}</div>}
                   {myNews.map(n=><article key={n.id} className="rounded-2xl border border-stone-200 bg-white p-3 space-y-2">
                     <div className="flex items-start justify-between gap-2"><h3 className="text-sm font-semibold text-stone-900">{lang==='ta'?n.titleTa:n.titleEn}</h3><span className={`shrink-0 rounded-full px-2 py-1 text-[10px] font-bold ${n.status==='published'?'bg-emerald-50 text-emerald-700':n.status==='rejected'?'bg-red-50 text-red-700':'bg-amber-50 text-amber-700'}`}>{n.status.toUpperCase()}</span></div>
@@ -445,7 +414,7 @@ export const MobileSuperAppView: React.FC = () => {
                   </p>
                   <div className="grid grid-cols-2 gap-2 bg-[#F4F0E8] p-1 rounded-lg">
                     <button type="button" onClick={()=>setMobileBilling('monthly')} className={`py-2 rounded-md text-xs ${mobileBilling==='monthly'?'bg-stone-900 text-white':'text-stone-700'}`}>Monthly</button>
-                    <button type="button" onClick={()=>setMobileBilling('yearly')} className={`py-2 rounded-md text-xs ${mobileBilling==='yearly'?'bg-stone-900 text-white':'text-stone-700'}`}>Yearly · Yearly</button>
+                    <button type="button" onClick={()=>setMobileBilling('yearly')} className={`py-2 rounded-md text-xs ${mobileBilling==='yearly'?'bg-stone-900 text-white':'text-stone-700'}`}>Yearly</button>
                   </div>
                   {SUBSCRIPTION_PLANS.map((plan) => {
                     const isCurrent = currentUser?.planTier === plan.id;
